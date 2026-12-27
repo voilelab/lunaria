@@ -1,5 +1,5 @@
 import { reactive, readonly, ref, shallowRef, watch, type Ref } from 'vue'
-import { api, errorText, type State } from './api'
+import { api, errorText, webHost, type State } from './api'
 
 const state = reactive({
   isReady: false,
@@ -30,6 +30,8 @@ async function run(action: () => PromiseLike<State>) {
 export const start = () => run(api.state)
 export const chooseVault = () => run(api.chooseVault)
 export const createVault = () => run(api.createVault)
+export const useBrowserVault = () => run(() => { webHost?.useBrowserVault(); return api.chooseVault() })
+export const authorizeVault = () => run(async () => { await webHost?.authorize(); return api.chooseVault() })
 export const rescan = () => run(api.rescan)
 
 /** 內容由 App 自己改過時呼叫，讓各頁重新載入。 */

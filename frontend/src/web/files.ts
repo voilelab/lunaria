@@ -1,5 +1,7 @@
-// 網頁版的檔案系統：讀寫都在記憶體，再整批存進 IndexedDB。
-// 介面與 Node 的 fs 相同，供 Go 的 WebAssembly 使用。
+// 網頁版的檔案系統，介面與 Node 的 fs 相同，供 Go 的 WebAssembly 使用。
+// 一般路徑讀寫都在記憶體，再整批存進 IndexedDB；掛載的資料夾直接讀寫磁碟。
+import * as disk from './folders'
+import { fail, resolve } from './path'
 
 type Node = { ino: number; data: Uint8Array<ArrayBuffer> | null } // data 為 null 表示資料夾
 type Callback = (error: Error | null, value?: unknown) => void
@@ -13,19 +15,6 @@ const newNode = (data: Node['data']): Node => ({ ino: ++lastIno, data })
 const nodes = new Map<string, Node>([['/', newNode(null)], [TEMP, newNode(null)]])
 const handles = new Map<number, { node: Node; path: string; pos: number; isAppend: boolean }>()
 const dirty = new Set<string>()
-
-function fail(code: string): never {
-  throw Object.assign(new Error(code), { code })
-}
-
-function resolve(path: string): string {
-  const parts: string[] = []
-  for (const part of path.split('/')) {
-    if (part === '..') parts.pop()
-    else if (part && part !== '.') parts.push(part)
-  }
-  return '/' + parts.join('/')
-}
 
 const parent = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
 const find = (path: string) => nodes.get(resolve(path)) ?? fail('ENOENT')
@@ -52,13 +41,11 @@ function children(path: string): string[] {
   return [...nodes.keys()].filter((p) => p !== '/' && p.startsWith(prefix) && !p.includes('/', prefix.length)).map((p) => p.slice(prefix.length))
 }
 
-function stat({ ino, data }: Node) {
-  const size = data?.length ?? 0
-  return {
-    dev: 1, ino, mode: data ? 0o100644 : 0o040755, nlink: 1, uid: 0, gid: 0, rdev: 0, size,
-    blksize: 4096, blocks: Math.ceil(size / 512), atimeMs: 0, mtimeMs: 0, ctimeMs: 0, isDirectory: () => !data,
-  }
-}
+const describe = (ino: number, size: number | null) => ({
+  dev: 1, ino, mode: size === null ? 0o040755 : 0o100644, nlink: 1, uid: 0, gid: 0, rdev: 0, size: size ?? 0,
+  blksize: 4096, blocks: Math.ceil((size ?? 0) / 512), atimeMs: 0, mtimeMs: 0, ctimeMs: 0, isDirectory: () => size === null,
+})
+const stat = ({ ino, data }: Node) => describe(ino, data?.length ?? null)
 
 function resize(node: Node, length: number) {
   const data = new Uint8Array(length)
@@ -167,25 +154,89 @@ const operations = {
   symlink: () => fail('ENOSYS'),
 }
 
-const withCallback = (operation: (...args: never[]) => unknown) => (...args: unknown[]) => {
+/** 把記憶體中的檔案或整個資料夾寫到磁碟。 */
+async function store(from: string, to: string) {
+  const { data } = find(from)
+  if (data) return disk.write(to, data)
+  await disk.mkdir(to)
+  try {
+    for (const name of children(from)) await store(`${from}/${name}`, `${to}/${name}`)
+  } catch (error) {
+    await disk.remove(to, true).catch(() => {}) // 不留下半套
+    throw error
+  }
+}
+
+function discard(path: string) {
+  for (const p of [...nodes.keys()]) if (p === path || p.startsWith(path + '/')) drop(p)
+}
+
+const ensureNew = async (path: string) => { if (await disk.exists(path)) fail('EEXIST') }
+const diskStat = async (path: string) => describe(0, await disk.size(path))
+
+// 掛載資料夾的操作。新內容先寫在記憶體的暫存檔，連結或更名時才寫到磁碟
+const diskOperations: Record<string, (path: string, other: string) => Promise<unknown>> = {
+  async open(path, flags) {
+    if (Number(flags) & ~constants.O_DIRECTORY) fail('EROFS')
+    const isDir = await disk.size(path) === null
+    if (!isDir && Number(flags) & constants.O_DIRECTORY) fail('ENOTDIR')
+    const node = newNode(isDir ? null : await disk.read(path))
+    handles.set(++lastFd, { node, path, pos: 0, isAppend: false })
+    return lastFd
+  },
+  stat: diskStat,
+  lstat: diskStat,
+  readdir: disk.list,
+  async mkdir(path) {
+    await ensureNew(path)
+    await disk.mkdir(path)
+  },
+  unlink: (path) => disk.remove(path),
+  rmdir: (path) => disk.remove(path),
+  async link(from, to) {
+    if (!disk.isMounted(to)) fail('EXDEV')
+    await ensureNew(to)
+    await disk.write(to, disk.isMounted(from) ? await disk.read(from) : find(from).data ?? fail('EISDIR'))
+  },
+  async rename(from, to) {
+    if (disk.isMounted(from) || !disk.isMounted(to)) fail('EXDEV')
+    if (!find(from).data) await ensureNew(to)
+    await store(from, to)
+    discard(from)
+  },
+}
+
+/** 掛載資料夾內的暫存檔改放記憶體，寫入中斷時不會留在使用者的資料夾。 */
+function locate(name: string): string {
+  const path = resolve(name)
+  const at = path.search(/\/\.(safefs-tmp|lunaria-vault)-/)
+  return at >= 0 && disk.isMounted(path) ? TEMP + path.slice(at) : path
+}
+
+const withCallback = (name: string, operation: (...args: never[]) => unknown) => (...args: unknown[]) => {
   const done = args.pop() as Callback
   let value: unknown
   try {
-    value = operation(...args as never[])
+    if (typeof args[0] === 'string') args[0] = locate(args[0])
+    if (typeof args[1] === 'string') args[1] = locate(args[1])
+    const isDisk = args.some((arg) => typeof arg === 'string' && disk.isMounted(arg))
+    value = isDisk && diskOperations[name] ? diskOperations[name](...args as [string, string]) : operation(...args as never[])
   } catch (error) {
     done(error as Error)
     return
   }
-  done(null, value)
+  if (value instanceof Promise) value.then((v) => done(null, v), done)
+  else done(null, value)
 }
 
 // 要在 wasm_exec.js 之前設定，否則會換成不支援檔案的版本
 Object.assign(globalThis, {
-  fs: { constants, ...Object.fromEntries(Object.entries(operations).map(([name, operation]) => [name, withCallback(operation)])) },
+  fs: { constants, ...Object.fromEntries(Object.entries(operations).map(([name, operation]) => [name, withCallback(name, operation)])) },
   path: { resolve },
 })
 
 const STORE = 'files'
+const FOLDERS = 'folders' // 已授權的資料夾，key 為掛載路徑
 let db: IDBDatabase
 
 const finished = (tx: IDBTransaction) => new Promise<void>((done, reject) => {
@@ -196,16 +247,44 @@ const finished = (tx: IDBTransaction) => new Promise<void>((done, reject) => {
 /** 從 IndexedDB 載入全部檔案。 */
 export async function load() {
   db = await new Promise((done, reject) => {
-    const request = indexedDB.open('lunaria', 1)
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE)
+    const request = indexedDB.open('lunaria', 2)
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) request.result.createObjectStore(STORE)
+      request.result.createObjectStore(FOLDERS)
+    }
     request.onsuccess = () => done(request.result)
     request.onerror = () => reject(request.error)
   })
-  const tx = db.transaction(STORE)
+  const tx = db.transaction([STORE, FOLDERS])
   const keys = tx.objectStore(STORE).getAllKeys()
   const values = tx.objectStore(STORE).getAll()
+  const paths = tx.objectStore(FOLDERS).getAllKeys()
+  const folders = tx.objectStore(FOLDERS).getAll()
   await finished(tx)
   keys.result.forEach((key, i) => nodes.set(String(key), newNode(values.result[i])))
+  paths.result.forEach((path, i) => disk.mount(String(path), folders.result[i]))
+}
+
+/** 記住授權過的資料夾，並回傳掛載路徑。 */
+export async function addFolder(folder: FileSystemDirectoryHandle): Promise<string> {
+  const known = await disk.pathOf(folder)
+  if (known) return known
+  const path = disk.newPath(folder.name)
+  const tx = db.transaction(FOLDERS, 'readwrite')
+  tx.objectStore(FOLDERS).put(folder, path)
+  await finished(tx)
+  disk.mount(path, folder)
+  return path
+}
+
+/** 上次使用的 Vault，與 Go 的設定檔一致。 */
+export function lastVault(): string {
+  const data = nodes.get('/config/config.json')?.data
+  try {
+    return data ? JSON.parse(new TextDecoder().decode(data)).last_vault ?? '' : ''
+  } catch {
+    return ''
+  }
 }
 
 let saving: Promise<void> = Promise.resolve()
@@ -231,22 +310,24 @@ export function flush(): Promise<void> {
   })
 }
 
+const PICKED = TEMP + '/picked'
+
 /** 放進暫存資料夾並回傳路徑，取代前一批。 */
 export async function putTemp(files: File[]): Promise<string[]> {
-  for (const name of children(TEMP)) nodes.delete(`${TEMP}/${name}`)
+  discard(PICKED)
+  nodes.set(PICKED, newNode(null))
   return Promise.all(files.map(async (file) => {
-    const path = `${TEMP}/${file.name}`
+    const path = `${PICKED}/${file.name}`
     nodes.set(path, newNode(new Uint8Array(await file.arrayBuffer())))
     return path
   }))
 }
 
-const VAULT = '/Lunaria-Vault/' // 與 starter.FolderName 一致
 const urls = new WeakMap<Uint8Array, string>()
 
-/** Vault 內圖片的網址。內容不變時網址相同。 */
+/** 記憶體中圖片的網址。內容不變時網址相同。 */
 export function fileUrl(path: string): string {
-  const data = nodes.get(resolve(VAULT + path))?.data
+  const data = nodes.get(resolve(path))?.data
   if (!data) return 'data:,'
   let url = urls.get(data)
   if (!url) urls.set(data, url = URL.createObjectURL(new Blob([data])))

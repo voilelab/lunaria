@@ -42,7 +42,9 @@ go tool wails3 task test:web
 
 ## 網頁版
 
-同一份 Go 程式編譯成 WebAssembly，在瀏覽器中執行，不需要伺服器。資料存在瀏覽器的 IndexedDB，第一次開啟會建立初始 Vault。不支援開啟資料夾與內容包，同時只能用一個分頁。
+同一份 Go 程式編譯成 WebAssembly，在瀏覽器中執行，不需要伺服器。資料存在瀏覽器的 IndexedDB，第一次開啟會建立初始 Vault。同時只能用一個分頁。
+
+支援 File System Access API 的瀏覽器（Chrome、Edge）可以在設定頁授權資料夾，直接讀寫磁碟上的 Vault，也能匯入內容包。重新開啟瀏覽器後可能要再按一次允許。其他瀏覽器只能用瀏覽器內的 Vault。
 
 發布到 GitHub Pages：在 Actions 頁選 **pages**，按 **Run workflow**。第一次發布前，先到 Settings → Pages 把 Source 設成 **GitHub Actions**。
 
@@ -58,7 +60,7 @@ go tool wails3 task test:web
 - `internal/desktop/`：提供給畫面的 API 與牌圖。
 - `frontend/`：Vue 畫面。`bindings/` 由 Go 產生，不進版控。
   - `src/motion/`：把動畫 JSON 畫出來。
-  - `src/web/`：網頁版的檔案系統與啟動程式。
+  - `src/web/`：網頁版的檔案系統、資料夾授權與啟動程式。
 - `web/`：網頁版的 Go 進入點。
 - `starter/`：內嵌的初始 Vault。
 

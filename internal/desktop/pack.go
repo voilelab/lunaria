@@ -59,7 +59,7 @@ func (s *Service) ChoosePack(id string) (*PackPreview, error) {
 	if _, err := s.current(); err != nil {
 		return nil, err
 	}
-	dir, err := s.opts.PickFolder("選擇含有 "+pack.ManifestFile+" 的資料夾", "選擇")
+	dir, err := s.opts.PickFolder("選擇含有 "+pack.ManifestFile+" 的資料夾", "選擇", false)
 	if err != nil || dir == "" {
 		return nil, err
 	}

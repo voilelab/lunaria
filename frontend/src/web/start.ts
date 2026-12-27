@@ -1,7 +1,9 @@
 // 在瀏覽器中執行 Go 後端，取代 Wails。
 import { objectNames, setTransport } from '@wailsio/runtime'
-import { setImageUrl } from '../api'
-import { fileUrl, flush, load, putTemp } from './files'
+import { errorText, setWebHost } from '../api'
+import { addFolder, flush, lastVault, load, putTemp } from './files'
+import * as disk from './folders'
+import { createImages } from './images'
 import '../../web-build/wasm_exec.js'
 import wasmUrl from '../../web-build/lunaria.wasm?url'
 
@@ -10,7 +12,9 @@ declare const Go: new () => GoRuntime
 
 interface Host {
   call?: (id: number, args: string, resolve: (json: string) => void, reject: (message: string) => void) => void
+  packImage?: (path: string, done: (data: Uint8Array<ArrayBuffer> | null) => void) => void
   ready: () => void
+  pickFolder: (isWritable: boolean, done: (path: string, error: string) => void) => void
   pickImages: (done: (paths: string[]) => void) => void
 }
 
@@ -25,6 +29,29 @@ async function lock(onWait: () => void) {
   if (await acquire({ ifAvailable: true })) return
   onWait()
   await acquire({})
+}
+
+const BROWSER_VAULT = '/Lunaria-Vault' // 與 starter.FolderName 一致
+let nextFolder = '' // 有值時不開對話框，直接採用
+
+async function pickFolder(isWritable: boolean): Promise<string> {
+  if (nextFolder) {
+    const path = nextFolder
+    nextFolder = ''
+    return path
+  }
+  if (!window.showDirectoryPicker) throw new Error('這個瀏覽器不支援開啟資料夾，請改用電腦版的 Chrome 或 Edge')
+  const mode = isWritable ? 'readwrite' : 'read'
+  let folder
+  try {
+    folder = await window.showDirectoryPicker({ id: isWritable ? 'vault' : 'pack', mode })
+  } catch (error) {
+    if ((error as Error).name === 'AbortError') return ''
+    throw error
+  }
+  const path = await addFolder(folder)
+  await disk.authorize(path, mode)
+  return path
 }
 
 function pickImages(done: (paths: string[]) => void) {
@@ -51,13 +78,32 @@ export async function startWeb(show: (message: string) => void) {
   const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), go.importObject)
   const host = {} as Host
   await new Promise<void>((ready, reject) => {
-    Object.assign(host, { ready, pickImages })
+    Object.assign(host, {
+      ready,
+      pickImages,
+      pickFolder: (isWritable, done) => { pickFolder(isWritable).then((path) => done(path, ''), (error) => done('', errorText(error))) },
+    } satisfies Partial<Host>)
     Object.assign(globalThis, { lunaria: host })
     go.run(instance).then(() => reject(new Error('程式意外結束')), reject)
   })
   await flush()
 
-  setImageUrl(fileUrl)
+  const last = lastVault()
+  setWebHost({
+    ...createImages((path) => new Promise((done) => host.packImage!(path, done))),
+    canPickFolder: disk.canPick,
+    blockedFolder: await disk.blockedName(last),
+    isFolder: disk.isMounted,
+    useBrowserVault: () => { nextFolder = BROWSER_VAULT },
+    async authorize() {
+      try {
+        await disk.authorize(last, 'readwrite')
+      } catch {
+        throw new Error('沒有取得資料夾的存取權限')
+      }
+      nextFolder = last
+    },
+  })
   setTransport({
     async call(object, _method, _window, args) {
       if (object === objectNames.Browser) return void window.open(args.url, '_blank', 'noopener')
