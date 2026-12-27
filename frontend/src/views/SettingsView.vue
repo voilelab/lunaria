@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { api, Scope } from '../api'
+import { api, isWeb, Scope } from '../api'
 import PackSection from '../components/PackSection.vue'
 import PreferenceDialog from '../components/PreferenceDialog.vue'
 import ProblemList from '../components/ProblemList.vue'
@@ -22,15 +22,16 @@ const tuning = ref<{ scope: Scope; id: string; title: string }>()
   <h1>設定</h1>
   <section v-if="store.vault" class="paper">
     <h2>Vault</h2>
-    <p><strong>{{ store.vault.name }}</strong><small>{{ store.vault.path }}</small></p>
+    <p><strong>{{ store.vault.name }}</strong><small v-if="!isWeb">{{ store.vault.path }}</small></p>
+    <p v-if="isWeb" class="muted">資料只存在這個瀏覽器，清除網站資料時會一併刪除。</p>
     <p v-if="store.error" role="alert">{{ store.error }}</p>
-    <div class="actions">
+    <div v-if="!isWeb" class="actions">
       <button type="button" :disabled="store.isBusy" @click="chooseVault">開啟其他 Vault</button>
       <button type="button" :disabled="store.isBusy" @click="createVault">建立新的 Vault</button>
       <button type="button" :disabled="store.isBusy" @click="rescan">重新掃描</button>
     </div>
   </section>
-  <PackSection v-if="store.vault" />
+  <PackSection v-if="store.vault && !isWeb" />
   <section v-if="store.vault" class="paper">
     <h2>練習偏好</h2>
     <p class="muted">個別儀式的偏好在該儀式的頁面設定。</p>

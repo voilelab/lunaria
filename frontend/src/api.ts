@@ -15,6 +15,9 @@ const one = <T>(item: T | null) => {
   return item
 }
 
+/** 網頁版：資料存在瀏覽器，不能選資料夾。 */
+export const isWeb = import.meta.env.MODE === 'web'
+
 export const emptyPatch: EntryPatch = { weather: null, moodBefore: null, moodAfter: null, intention: null, execution: null, feeling: null, review: null }
 
 const emptyCardPatch: CardPatch = { title: null, cardKey: null, isEnabled: null, upright: null, reversed: null, contemplation: null, notes: null }
@@ -77,6 +80,7 @@ export function errorText(error: unknown): string {
 export const packImageUrl = (path: string) => imageUrl('.pack/' + path)
 
 /** Vault 內圖片的網址。 */
-export function imageUrl(path: string): string {
-  return '/vault/' + path.split('/').map(encodeURIComponent).join('/')
-}
+export let imageUrl = (path: string) => '/vault/' + path.split('/').map(encodeURIComponent).join('/')
+
+/** 網頁版沒有伺服器，改用自己的圖片網址。 */
+export const setImageUrl = (to: typeof imageUrl) => { imageUrl = to }

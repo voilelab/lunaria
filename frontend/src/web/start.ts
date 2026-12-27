@@ -1,0 +1,74 @@
+// 在瀏覽器中執行 Go 後端，取代 Wails。
+import { objectNames, setTransport } from '@wailsio/runtime'
+import { setImageUrl } from '../api'
+import { fileUrl, flush, load, putTemp } from './files'
+import '../../web-build/wasm_exec.js'
+import wasmUrl from '../../web-build/lunaria.wasm?url'
+
+interface GoRuntime { importObject: WebAssembly.Imports; run(instance: WebAssembly.Instance): Promise<void> }
+declare const Go: new () => GoRuntime
+
+interface Host {
+  call?: (id: number, args: string, resolve: (json: string) => void, reject: (message: string) => void) => void
+  ready: () => void
+  pickImages: (done: (paths: string[]) => void) => void
+}
+
+/** 同時只讓一個分頁使用，避免互相覆蓋。 */
+async function lock(onWait: () => void) {
+  const acquire = (options: LockOptions) => new Promise<boolean>((done, reject) => {
+    navigator.locks.request('lunaria', options, (held) => {
+      done(!!held)
+      return held && new Promise(() => {}) // 持有到分頁關閉
+    }).catch(reject)
+  })
+  if (await acquire({ ifAvailable: true })) return
+  onWait()
+  await acquire({})
+}
+
+function pickImages(done: (paths: string[]) => void) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.multiple = true
+  input.accept = '.png,.jpg,.jpeg,.webp,.gif'
+  input.onchange = () => putTemp([...input.files ?? []]).then(done, () => done([]))
+  input.oncancel = () => done([])
+  input.click()
+}
+
+/** 載入資料並啟動後端，完成後才能呼叫 API。 */
+export async function startWeb(show: (message: string) => void) {
+  show('載入中…')
+  await lock(() => show('Lunaria 已在另一個分頁開啟，關閉後會在這裡繼續。'))
+  show('載入中…（第一次需要下載牌圖）')
+  void navigator.storage?.persist?.().catch(() => {}) // 請瀏覽器不要自動清除
+  await load()
+
+  const go = new Go()
+  const response = await fetch(wasmUrl)
+  if (!response.ok) throw new Error(`無法下載程式（${response.status}）`)
+  const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), go.importObject)
+  const host = {} as Host
+  await new Promise<void>((ready, reject) => {
+    Object.assign(host, { ready, pickImages })
+    Object.assign(globalThis, { lunaria: host })
+    go.run(instance).then(() => reject(new Error('程式意外結束')), reject)
+  })
+  await flush()
+
+  setImageUrl(fileUrl)
+  setTransport({
+    async call(object, _method, _window, args) {
+      if (object === objectNames.Browser) return void window.open(args.url, '_blank', 'noopener')
+      if (object !== objectNames.Call) return
+      try {
+        return JSON.parse(await new Promise<string>((resolve, reject) => {
+          host.call!(args.methodID, JSON.stringify(args.args), resolve, (message) => reject(new Error(message)))
+        }))
+      } finally {
+        await flush() // 存好才算完成
+      }
+    },
+  })
+}

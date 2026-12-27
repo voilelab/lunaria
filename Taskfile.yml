@@ -47,6 +47,18 @@ tasks:
       - cmd: codesign --force --sign - {{.APP}}
         platforms: [darwin]
 
+  build:web:
+    desc: 建置網頁版，輸出到 bin/web
+    deps: [setup, bindings]
+    env: { GOOS: js, GOARCH: wasm }
+    cmds:
+      - mkdir -p frontend/web-build
+      - go build -trimpath -ldflags '-s -w' -o frontend/web-build/lunaria.wasm ./web
+      - cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" frontend/web-build/
+      - npm --prefix frontend run build -- --mode web
+      - cp LICENSE bin/web/
+      - node frontend/notices.mjs bin/web/THIRD_PARTY_NOTICES.txt '' ./web web
+
   run:
     desc: 建置並開啟 App
     platforms: [darwin]
@@ -72,6 +84,11 @@ tasks:
     cmds:
       - go build -tags server -o bin/lunaria-server .
       - npm --prefix frontend test -- {{.CLI_ARGS}}
+
+  test:web:
+    desc: 用瀏覽器測試網頁版
+    deps: [build:web]
+    cmds: ['npm --prefix frontend run test:web -- {{.CLI_ARGS}}']
 
   test:native:
     desc: 開啟 Linux 版原生視窗測試，需要 GTK 4、WebKitGTK 6 與 Xvfb
