@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { api, isWeb, Scope } from '../api'
+import { api, isWeb, Scope, webHost } from '../api'
 import PackSection from '../components/PackSection.vue'
 import PreferenceDialog from '../components/PreferenceDialog.vue'
 import ProblemList from '../components/ProblemList.vue'
-import { chooseVault, createVault, rescan, store, useLoad } from '../store'
+import { chooseVault, createVault, rescan, store, useBrowserVault, useLoad } from '../store'
 
 const { data: rituals } = useLoad(api.rituals)
 // 系列沒有自己的筆記，以所在資料夾作為名稱
@@ -15,6 +15,8 @@ const series = computed(() => {
   }
   return [...map].map(([id, title]) => ({ id, title }))
 })
+const canPickFolder = !isWeb || !!webHost?.canPickFolder
+const isFolder = computed(() => !isWeb || !!webHost?.isFolder(store.vault?.path ?? ''))
 const tuning = ref<{ scope: Scope; id: string; title: string }>()
 </script>
 
@@ -23,15 +25,19 @@ const tuning = ref<{ scope: Scope; id: string; title: string }>()
   <section v-if="store.vault" class="paper">
     <h2>Vault</h2>
     <p><strong>{{ store.vault.name }}</strong><small v-if="!isWeb">{{ store.vault.path }}</small></p>
-    <p v-if="isWeb" class="muted">資料只存在這個瀏覽器，清除網站資料時會一併刪除。</p>
+    <p v-if="isWeb && isFolder" class="muted">直接讀寫這台電腦上的資料夾。</p>
+    <p v-else-if="isWeb" class="muted">資料只存在這個瀏覽器，清除網站資料時會一併刪除。{{ canPickFolder ? '也可以改用電腦上的資料夾。' : '用電腦版的 Chrome 或 Edge 可以改用電腦上的資料夾。' }}</p>
     <p v-if="store.error" role="alert">{{ store.error }}</p>
-    <div v-if="!isWeb" class="actions">
-      <button type="button" :disabled="store.isBusy" @click="chooseVault">開啟其他 Vault</button>
-      <button type="button" :disabled="store.isBusy" @click="createVault">建立新的 Vault</button>
-      <button type="button" :disabled="store.isBusy" @click="rescan">重新掃描</button>
+    <div class="actions">
+      <template v-if="canPickFolder">
+        <button type="button" :disabled="store.isBusy" @click="chooseVault">開啟其他 Vault</button>
+        <button type="button" :disabled="store.isBusy" @click="createVault">建立新的 Vault</button>
+      </template>
+      <button v-if="isWeb && isFolder" type="button" :disabled="store.isBusy" @click="useBrowserVault">改用瀏覽器內的 Vault</button>
+      <button v-if="isFolder" type="button" :disabled="store.isBusy" @click="rescan">重新掃描</button>
     </div>
   </section>
-  <PackSection v-if="store.vault && !isWeb" />
+  <PackSection v-if="store.vault && canPickFolder" />
   <section v-if="store.vault" class="paper">
     <h2>練習偏好</h2>
     <p class="muted">個別儀式的偏好在該儀式的頁面設定。</p>

@@ -24,8 +24,8 @@ var ErrNoVault = errors.New("尚未開啟 Vault")
 type Options struct {
 	ConfigDir string
 	VaultPath string // 指定時不使用上次的 Vault，也不寫入設定
-	// PickFolder 開啟選資料夾對話框，取消時回傳空字串。
-	PickFolder func(title, button string) (string, error)
+	// PickFolder 開啟選資料夾對話框，取消時回傳空字串。isWritable 表示之後會寫入。
+	PickFolder func(title, button string, isWritable bool) (string, error)
 	// PickImages 開啟可複選的圖片對話框，取消時回傳空清單。
 	PickImages func(title string) ([]string, error)
 }
@@ -139,7 +139,7 @@ func (s *Service) State() State {
 
 // ChooseVault 讓使用者選擇既有 Vault。取消時維持原狀。
 func (s *Service) ChooseVault() (State, error) {
-	p, err := s.opts.PickFolder("選擇 Lunaria Vault", "開啟")
+	p, err := s.opts.PickFolder("選擇 Lunaria Vault", "開啟", true)
 	if err != nil || p == "" {
 		return s.State(), err
 	}
@@ -151,7 +151,7 @@ func (s *Service) ChooseVault() (State, error) {
 
 // CreateVault 在使用者選的位置建立新 Vault。取消時維持原狀。
 func (s *Service) CreateVault() (State, error) {
-	parent, err := s.opts.PickFolder("選擇要放置新 Vault 的位置", "建立")
+	parent, err := s.opts.PickFolder("選擇要放置新 Vault 的位置", "建立", true)
 	if err != nil || parent == "" {
 		return s.State(), err
 	}

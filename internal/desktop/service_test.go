@@ -45,7 +45,7 @@ func start(t *testing.T, opts Options) *Service {
 func TestChooseAndRemember(t *testing.T) {
 	cfg := filepath.Join(t.TempDir(), "Lunaria")
 	picked := ""
-	opts := Options{ConfigDir: cfg, PickFolder: func(string, string) (string, error) { return picked, nil }}
+	opts := Options{ConfigDir: cfg, PickFolder: func(string, string, bool) (string, error) { return picked, nil }}
 	s := start(t, opts)
 	if st := s.State(); st.IsOpen || st.Error != "" {
 		t.Fatalf("初次啟動：%+v", st)
@@ -87,7 +87,7 @@ func TestChooseAndRemember(t *testing.T) {
 func TestVaultPathDoesNotTouchConfig(t *testing.T) {
 	cfg := filepath.Join(t.TempDir(), "Lunaria")
 	other := newVault(t, "b")
-	s := start(t, Options{ConfigDir: cfg, VaultPath: newVault(t, "a"), PickFolder: func(string, string) (string, error) { return other, nil }})
+	s := start(t, Options{ConfigDir: cfg, VaultPath: newVault(t, "a"), PickFolder: func(string, string, bool) (string, error) { return other, nil }})
 	if st, err := s.ChooseVault(); err != nil || st.Path != other {
 		t.Fatalf("%+v %v", st, err)
 	}
@@ -238,7 +238,7 @@ func TestPackSourceIsRemembered(t *testing.T) {
 	write(t, rule, "---\nschema: 1\nkind: rule\nid: r\ntitle: 規則\ninclude_keys: [fool]\n---\n\n![](底圖.png)\n")
 	write(t, filepath.Join(src, "底圖.png"), "\x89PNG\r\n\x1a\n")
 	picked := vault
-	opts := Options{ConfigDir: cfg, PickFolder: func(string, string) (string, error) { return picked, nil }}
+	opts := Options{ConfigDir: cfg, PickFolder: func(string, string, bool) (string, error) { return picked, nil }}
 	s := start(t, opts)
 	if _, err := s.ChooseVault(); err != nil {
 		t.Fatal(err)

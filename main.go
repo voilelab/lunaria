@@ -23,7 +23,7 @@ func main() {
 	service := desktop.New(desktop.Options{
 		ConfigDir: filepath.Join(configDir, "Lunaria"),
 		VaultPath: os.Getenv("LUNARIA_VAULT"), // 測試用
-		PickFolder: func(title, button string) (string, error) {
+		PickFolder: func(title, button string, _ bool) (string, error) {
 			if p := os.Getenv("LUNARIA_PICK_FOLDER"); p != "" { // 測試用，server 模式沒有對話框
 				return p, nil
 			}

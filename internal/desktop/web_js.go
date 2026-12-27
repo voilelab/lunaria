@@ -13,7 +13,7 @@ import (
 func RunWeb() {
 	s := New(Options{
 		ConfigDir:  "/config",
-		PickFolder: func(string, string) (string, error) { return "/", nil },
+		PickFolder: func(string, string, bool) (string, error) { return "/", nil }, // 初始 Vault 存在瀏覽器裡
 		PickImages: pickImages,
 	})
 	s.start()
@@ -22,6 +22,7 @@ func RunWeb() {
 			s.lastError = err.Error()
 		}
 	}
+	s.opts.PickFolder = pickFolder
 	methods := bind(s)
 	host := js.Global().Get("lunaria")
 	// call(id, 參數 JSON, resolve, reject)
@@ -34,6 +35,25 @@ func RunWeb() {
 				return
 			}
 			resolve.Invoke(out)
+		}()
+		return nil
+	}))
+	// packImage(路徑, done) 取得內容包預覽中的圖片，沒有時為 null
+	host.Set("packImage", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		name, done := args[0].String(), args[1]
+		go func() {
+			s.mu.RLock()
+			p := s.pending
+			s.mu.RUnlock()
+			if p != nil && p.plan != nil {
+				if data, ok := p.plan.Image(name); ok {
+					out := js.Global().Get("Uint8Array").New(len(data))
+					js.CopyBytesToJS(out, data)
+					done.Invoke(out)
+					return
+				}
+			}
+			done.Invoke(nil)
 		}()
 		return nil
 	}))
@@ -89,6 +109,23 @@ func invoke(m reflect.Value, input string) (out string, err error) {
 	}
 	data, err := json.Marshal(value)
 	return string(data), err
+}
+
+// pickFolder 由瀏覽器選資料夾並取得授權，回傳掛載後的路徑。
+func pickFolder(_, _ string, isWritable bool) (string, error) {
+	type result struct{ path, message string }
+	c := make(chan result, 1)
+	done := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		c <- result{args[0].String(), args[1].String()}
+		return nil
+	})
+	defer done.Release()
+	js.Global().Get("lunaria").Call("pickFolder", isWritable, done)
+	r := <-c
+	if r.message != "" {
+		return "", errors.New(r.message)
+	}
+	return r.path, nil
 }
 
 // pickImages 由畫面選檔並放進暫存資料夾，回傳路徑。

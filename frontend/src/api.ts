@@ -18,15 +18,40 @@ const one = <T>(item: T | null) => {
 /** 網頁版：資料存在瀏覽器，不能選資料夾。 */
 export const isWeb = import.meta.env.MODE === 'web'
 
+/** 瀏覽器才有的功能，由 web/start 設定，桌面版沒有。 */
+export interface WebHost {
+  canPickFolder: boolean
+  blockedFolder: string // 啟動時還沒有授權的資料夾名稱
+  isFolder: (path: string) => boolean
+  imageUrl: (path: string) => string
+  onVault: (path: string) => void
+  onPreview: () => void
+  useBrowserVault: () => void // 讓下一次選資料夾直接採用瀏覽器內的 Vault
+  authorize: () => Promise<void> // 重新授權，並讓下一次選資料夾採用同一個
+}
+export let webHost: WebHost | undefined
+export const setWebHost = (host: WebHost) => { webHost = host }
+
+const opened = async (state: PromiseLike<State>) => {
+  const s = await state
+  webHost?.onVault(s.path)
+  return s
+}
+const previewed = async (preview: PromiseLike<PackPreview | null>) => {
+  const p = await preview
+  webHost?.onPreview()
+  return p
+}
+
 export const emptyPatch: EntryPatch = { weather: null, moodBefore: null, moodAfter: null, intention: null, execution: null, feeling: null, review: null }
 
 const emptyCardPatch: CardPatch = { title: null, cardKey: null, isEnabled: null, upright: null, reversed: null, contemplation: null, notes: null }
 
 export const api = {
-  state: () => Service.State(),
-  chooseVault: () => Service.ChooseVault(),
-  createVault: () => Service.CreateVault(),
-  rescan: () => Service.Rescan(),
+  state: () => opened(Service.State()),
+  chooseVault: () => opened(Service.ChooseVault()),
+  createVault: () => opened(Service.CreateVault()),
+  rescan: () => opened(Service.Rescan()),
   entries: () => Service.Entries(),
   entry: (id: string) => Service.Entry(id).then(one),
   decks: () => Service.Decks(),
@@ -65,9 +90,9 @@ export const api = {
   stats: (from: string, to: string) => Service.Stats(from, to),
 
   packs: () => Service.Packs(),
-  choosePack: (id: string) => Service.ChoosePack(id),
-  checkPack: (id: string) => Service.CheckPack(id),
-  retryPack: () => Service.RetryPack(),
+  choosePack: (id: string) => previewed(Service.ChoosePack(id)),
+  checkPack: (id: string) => previewed(Service.CheckPack(id)),
+  retryPack: () => previewed(Service.RetryPack()),
   applyPack: (take: Ref[]) => Service.ApplyPack(take),
 }
 
@@ -80,7 +105,6 @@ export function errorText(error: unknown): string {
 export const packImageUrl = (path: string) => imageUrl('.pack/' + path)
 
 /** Vault 內圖片的網址。 */
-export let imageUrl = (path: string) => '/vault/' + path.split('/').map(encodeURIComponent).join('/')
-
-/** 網頁版沒有伺服器，改用自己的圖片網址。 */
-export const setImageUrl = (to: typeof imageUrl) => { imageUrl = to }
+export function imageUrl(path: string): string {
+  return webHost?.imageUrl(path) ?? '/vault/' + path.split('/').map(encodeURIComponent).join('/')
+}
