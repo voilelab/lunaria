@@ -122,7 +122,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 	return p, nil
 }
 
-// compare 決定來源中一個物件的處理，順序與 plan.md 的更新規則一致。
+// compare 決定來源中一個物件的處理，符合第一個條件就停。
 func compare(v *lunavault.Vault, in *Installed, id string, n note) (Change, error) {
 	c := Change{Ref: n.Ref, Title: n.Title, Path: n.Path, path: n.Path, data: n.data, isTracked: in.has(n.Ref)}
 	var m lunavault.Meta
