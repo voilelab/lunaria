@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "deal",
+  "title": "抽牌",
+  "seconds": 6,
+  "height": 120,
+  "captions": [
+    {"at": 0, "text": "準備好後抽牌，再點牌背逐張翻開"}
+  ],
+  "layers": [
+    {"type": "cards", "x": 300, "y": 187}
+  ]
+}

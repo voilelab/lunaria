@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "arms",
+  "title": "INRI 手勢",
+  "seconds": 10,
+  "captions": [
+    {"at": 0, "text": "面東，雙臂水平展開"}
+  ],
+  "layers": [
+    {
+      "type": "body",
+      "x": 300,
+      "y": 140,
+      "left": {"from": [-33, 28], "moves": [{"time": [0, 33.3333], "to": [-99, -48]}]},
+      "right": {"from": [33, 28], "moves": [{"time": [0, 33.3333], "to": [99, -48]}]}
+    },
+    {"type": "text", "x": 124, "y": 152, "text": "INRI", "size": 42, "color": "gold"}
+  ]
+}

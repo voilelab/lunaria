@@ -1,0 +1,8 @@
+.DS_Store
+/bin/
+/.task/
+/frontend/dist/*
+!/frontend/dist/.gitkeep
+/frontend/bindings/
+/frontend/test-results*/
+node_modules/

@@ -1,0 +1,125 @@
+package pack
+
+import (
+	"errors"
+	"io/fs"
+	"slices"
+
+	"github.com/voilelab/lunaria/lunavault"
+	"github.com/voilelab/lunaria/util/safefs"
+)
+
+// Skipped 是預覽後檔案又有變動而沒有套用的物件。
+type Skipped struct {
+	Title  string `json:"title"`
+	Path   string `json:"path"`
+	Reason string `json:"reason"`
+}
+
+// Apply 套用預覽。take 列出要採用來源版本的衝突，以及要還原的已刪除物件。
+// 每個檔案先寫 Vault 再寫紀錄，中斷後重新匯入即可接續。
+func (p *Plan) Apply(v *lunavault.Vault, take []lunavault.Ref) ([]Skipped, error) {
+	next := &Installed{Manifest: p.Pack, Items: slices.Clone(p.installed.Items)}
+	skipped := []Skipped{}
+	if err := v.Rescan(); err != nil {
+		return nil, err
+	}
+	var failed error
+	for _, c := range p.Changes {
+		if c.Kind == KindImage && c.Action == ActionRemove && len(skipped) > 0 {
+			continue // 沒套用的筆記可能還在用，下次再移除
+		}
+		err := c.apply(v, next, slices.Contains(take, c.Ref))
+		if isStale(err) {
+			skipped = append(skipped, Skipped{c.Title, c.Path, err.Error()})
+			continue
+		}
+		if err != nil {
+			failed = err
+			break
+		}
+	}
+	if failed != nil { // 沒有全部完成，不標成新版本
+		next.Version = p.OldVersion
+	}
+	return skipped, errors.Join(failed, next.save(v))
+}
+
+func isStale(err error) bool {
+	for _, target := range []error{lunavault.ErrConflict, lunavault.ErrNotFound, lunavault.ErrDuplicateID, lunavault.ErrReadOnly, fs.ErrNotExist, fs.ErrExist} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+	return false
+}
+
+func (c Change) apply(v *lunavault.Vault, in *Installed, isTaken bool) error {
+	if c.Kind == KindImage {
+		return c.applyImage(v, in, isTaken)
+	}
+	var err error
+	switch c.Action {
+	case ActionBlocked, ActionKeep:
+		return nil
+	case ActionDeleted:
+		if !isTaken {
+			return nil
+		}
+		_, err = v.AddRaw(c.path, c.Ref, c.data)
+	case ActionAdd:
+		_, err = v.AddRaw(c.path, c.Ref, c.data)
+	case ActionUpdate:
+		_, err = v.ReplaceRaw(c.Ref, c.version, c.data, false)
+	case ActionConflict:
+		if isTaken {
+			_, err = v.ReplaceRaw(c.Ref, c.version, c.data, true)
+		}
+	case ActionRemove:
+		err = v.TrashVersion(c.Ref, c.version)
+	}
+	if err != nil {
+		return err
+	}
+	if c.data == nil { // 來源已移除，base 檔留著無妨，追蹤與否只看紀錄
+		in.drop(c.Ref)
+		return nil
+	}
+	if err := v.WriteState(basePath(in.ID, c.Ref), c.data); err != nil {
+		return err
+	}
+	in.drop(c.Ref)
+	in.Items = append(in.Items, Item{Ref: c.Ref, Title: c.Title})
+	return nil
+}
+
+func (c Change) applyImage(v *lunavault.Vault, in *Installed, isTaken bool) error {
+	var err error
+	switch c.Action {
+	case ActionBlocked, ActionKeep:
+		return nil
+	case ActionDeleted:
+		if !isTaken {
+			return nil
+		}
+		err = v.AddImage(c.Path, c.data)
+	case ActionAdd:
+		err = v.AddImage(c.Path, c.data)
+	case ActionUpdate:
+		err = v.ReplaceImage(c.Path, c.version, c.data, false)
+	case ActionConflict:
+		if isTaken {
+			err = v.ReplaceImage(c.Path, c.version, c.data, true)
+		}
+	case ActionRemove:
+		err = v.TrashImage(c.Path, c.version)
+	}
+	if err != nil {
+		return err
+	}
+	in.drop(c.Ref)
+	if c.data != nil {
+		in.Items = append(in.Items, Item{c.Ref, c.Title, c.Path, safefs.VersionOf(c.data)})
+	}
+	return nil
+}

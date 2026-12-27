@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { api, errorText, type PackPreview, type PackSummary, type Skipped } from '../api'
+import { rescan, useLoad } from '../store'
+import PackDialog from './PackDialog.vue'
+
+const { data: packs, error: loadError } = useLoad(api.packs)
+const preview = ref<PackPreview>()
+const isBusy = ref(false)
+const error = ref('')
+const message = ref('')
+const latest = ref('') // 剛確認為最新的內容包
+const skipped = ref<Skipped[]>([])
+
+async function open(load: () => PromiseLike<PackPreview | null>) {
+  if (isBusy.value) return
+  isBusy.value = true
+  error.value = message.value = latest.value = ''
+  skipped.value = []
+  try {
+    const next = await load()
+    if (!next) return // 取消選擇
+    if (next.plan && !next.plan.hasChanges) {
+      await api.applyPack([]) // 沒有要確認的變更，只更新紀錄
+      latest.value = next.plan.pack.id
+      await rescan()
+    } else {
+      preview.value = next
+    }
+  } catch (e) {
+    preview.value = undefined
+    error.value = errorText(e)
+  } finally {
+    isBusy.value = false
+  }
+}
+
+/** 已是最新時仍可查看內容，用來還原刪除過的項目。 */
+async function inspect(pack: PackSummary) {
+  try {
+    preview.value = await api.checkPack(pack.id) ?? undefined
+  } catch (e) {
+    error.value = errorText(e)
+  }
+}
+
+async function applied(result: Skipped[]) {
+  const plan = preview.value?.plan
+  preview.value = undefined
+  latest.value = ''
+  skipped.value = result
+  if (plan) message.value = plan.isInstalled ? `已更新「${plan.pack.title}」。` : `已匯入「${plan.pack.title}」。`
+  await rescan()
+}
+</script>
+
+<template>
+  <section class="paper" aria-label="內容包">
+    <div class="row">
+      <h2>內容包</h2>
+      <button type="button" :disabled="isBusy" @click="open(() => api.choosePack(''))">匯入內容包</button>
+    </div>
+    <p v-if="error || loadError" role="alert">{{ error || loadError }}</p>
+    <p v-if="message" class="done" role="status">{{ message }}</p>
+    <div v-if="skipped.length" class="skipped" role="alert">
+      <strong>有檔案沒有套用，再檢查一次就能處理</strong>
+      <span v-for="s in skipped" :key="s.path">{{ s.title }}：{{ s.reason }}</span>
+    </div>
+    <p v-if="packs && !packs.length" class="muted">從另一個資料夾匯入儀式、牌組、選牌規則與牌陣，之後可以更新。</p>
+    <article v-for="p in packs" :key="p.id" :aria-label="p.title">
+      <div class="row">
+        <div class="name"><strong>{{ p.title }}</strong><small>{{ p.source || '這台電腦還沒有指定來源資料夾。已匯入的內容照常使用，指定後就能更新。' }}</small></div>
+        <span v-if="p.version" class="tag">版本 {{ p.version }}</span>
+      </div>
+      <p v-if="p.missing.length" class="missing">缺少{{ p.missing.map((m) => `「${m.title || m.id}」`).join('、') }}，用到的儀式可能無法開始。</p>
+      <p v-if="latest === p.id" class="muted" role="status">已是最新。來源若是 git repo，先 pull 再檢查。</p>
+      <div class="actions">
+        <button v-if="p.source" type="button" :disabled="isBusy" @click="open(() => api.checkPack(p.id))">檢查更新</button>
+        <button type="button" :class="{ plain: p.source }" :disabled="isBusy" @click="open(() => api.choosePack(p.id))">{{ p.source ? '更換來源' : '指定來源資料夾' }}</button>
+        <button v-if="latest === p.id" type="button" class="plain" @click="inspect(p)">查看內容</button>
+      </div>
+    </article>
+    <PackDialog v-if="preview" :key="preview.source + !!preview.plan" :preview="preview" @applied="applied" @retry="open(api.retryPack)" @choose="open(() => api.choosePack(''))" @close="preview = undefined" />
+  </section>
+</template>
+
+<style scoped>
+h2, p { margin: 0; }
+section { display: grid; gap: 14px; }
+article { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.name { flex: 1; min-width: 0; }
+small { overflow-wrap: anywhere; }
+.done { padding: 10px 14px; background: #e8eef6; border-radius: 9px; font-size: 15px; }
+.missing { color: #7c3a20; font-size: 15px; }
+.skipped { display: grid; gap: 4px; padding: 12px 14px; background: #fbeee4; border-radius: 10px; font-size: 15px; }
+</style>

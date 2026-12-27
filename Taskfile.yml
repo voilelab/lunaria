@@ -1,0 +1,82 @@
+version: '3'
+
+vars:
+  APP: bin/Lunaria.app
+  ARCH: '{{.ARCH | default "arm64"}}'
+
+tasks:
+  setup:
+    desc: 安裝前端套件
+    dir: frontend
+    sources: [package.json, package-lock.json]
+    generates: [node_modules/.package-lock.json]
+    cmds: [npm ci]
+
+  bindings:
+    desc: 由 Go 產生前端使用的型別
+    env: { CGO_ENABLED: '0' }
+    sources: ['main.go', 'internal/**/*.go', 'lunavault/**/*.go', go.mod]
+    generates: ['frontend/bindings/**/*']
+    cmds: ['go tool wails3 generate bindings -ts -clean -f "-tags=server" -d frontend/bindings']
+
+  frontend:
+    desc: 建置畫面
+    deps: [setup, bindings]
+    dir: frontend
+    sources: ['src/**/*', 'tests/**/*', 'bindings/**/*', '*.ts', index.html, tsconfig.json, package-lock.json]
+    generates: ['dist/index.html']
+    cmds: [npm run build]
+
+  build:
+    desc: 建置 macOS App（非 Mac 上使用 purego，未簽章）
+    vars:
+      TAGS: 'production{{if ne OS "darwin"}},purego{{end}}'
+    deps: [frontend]
+    env:
+      GOOS: darwin
+      GOARCH: '{{.ARCH}}'
+      CGO_ENABLED: '{{if eq OS "darwin"}}1{{else}}0{{end}}'
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    cmds:
+      - go build -trimpath -tags '{{.TAGS}}' -ldflags '-s -w' -o bin/lunaria .
+      - mkdir -p {{.APP}}/Contents/MacOS {{.APP}}/Contents/Resources
+      - cp build/darwin/Info.plist {{.APP}}/Contents/
+      - cp build/darwin/icon.icns LICENSE {{.APP}}/Contents/Resources/
+      - node frontend/notices.mjs {{.APP}}/Contents/Resources/THIRD_PARTY_NOTICES.txt '{{.TAGS}}'
+      - mv bin/lunaria {{.APP}}/Contents/MacOS/lunaria
+      - cmd: codesign --force --sign - {{.APP}}
+        platforms: [darwin]
+
+  run:
+    desc: 建置並開啟 App
+    platforms: [darwin]
+    deps: [build]
+    cmds: ['open {{.APP}}']
+
+  test:
+    desc: Go 測試與畫面流程測試
+    cmds:
+      - task: test:go
+      - task: test:ui
+
+  test:go:
+    env: { CGO_ENABLED: '0' }
+    cmds:
+      - go vet -tags server ./...
+      - go test -tags server ./...
+
+  test:ui:
+    desc: 以 server 模式執行 App，用瀏覽器操作
+    deps: [frontend]
+    env: { CGO_ENABLED: '0' }
+    cmds:
+      - go build -tags server -o bin/lunaria-server .
+      - npm --prefix frontend test -- {{.CLI_ARGS}}
+
+  test:native:
+    desc: 開啟 Linux 版原生視窗測試，需要 GTK 4、WebKitGTK 6 與 Xvfb
+    platforms: [linux]
+    deps: [frontend]
+    cmds:
+      - go build -o bin/lunaria-linux .
+      - scripts/native-test.sh bin/lunaria-linux bin/screenshots

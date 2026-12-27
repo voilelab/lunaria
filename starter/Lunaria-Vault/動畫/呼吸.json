@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "breathing",
+  "title": "呼吸",
+  "seconds": 10,
+  "idle": "放鬆，保持自然呼吸",
+  "captions": [
+    {"at": 0, "text": "吸氣 · 讓胸腹自然展開"},
+    {"at": 50, "text": "吐氣 · 放鬆肩膀"}
+  ],
+  "layers": [
+    {"type": "sitting", "x": 300, "y": 140}
+  ]
+}

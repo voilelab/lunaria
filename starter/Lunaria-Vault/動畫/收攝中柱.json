@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "fade",
+  "title": "收攝中柱",
+  "seconds": 10,
+  "captions": [
+    {"at": 0, "text": "吐氣，讓光柱逐漸淡出"}
+  ],
+  "layers": [
+    {"type": "body", "x": 300, "y": 140},
+    {
+      "type": "pillar",
+      "x": 300,
+      "y": 140,
+      "heights": [-108, -58, -16, 22, 98],
+      "opacity": {"from": 1, "moves": [{"time": [0, 100], "to": 0}]}
+    }
+  ]
+}

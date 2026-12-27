@@ -1,0 +1,60 @@
+# Lunaria
+
+以普通資料夾保存儀式、牌組與日誌的 macOS App。資料是 Markdown，也能用 Obsidian 編輯。
+
+可以依引導執行儀式、抽牌並寫成日誌，中途離開後能接續。牌組、牌陣、選牌規則與儀式都能在 App 內編輯，日誌可搜尋和統計。另一個 repo 維護的儀式與牌組可以做成內容包匯入，之後更新不會蓋掉自己的修改。設計與進度見 [plan.md](plan.md)。
+
+| 今日 | 抽牌 |
+|---|---|
+| ![首頁：月相、儀式與月曆](docs/screenshots/today.webp) | ![三張牌的抽牌結果](docs/screenshots/tarot.webp) |
+| **日誌** | **編輯牌陣** |
+| ![日誌：月曆與一篇抽牌紀錄](docs/screenshots/journal.webp) | ![拖曳牌位的牌陣編輯畫面](docs/screenshots/spread.webp) |
+
+## 開發
+
+需要 Go 與 Node.js。Wails CLI 的版本記在 `go.mod`，用 `go tool wails3` 執行，不必另外安裝。Linux 上若沒有 GTK 4 與 WebKitGTK 6，指令前要加 `CGO_ENABLED=0`（原生視窗測試除外）。
+
+在 Mac 上建置並開啟：
+
+```bash
+go tool wails3 task run
+```
+
+跑 Go 測試與畫面流程測試：
+
+```bash
+go tool wails3 task test
+```
+
+在 Linux 開啟原生視窗測試，截圖放在 `bin/screenshots/`：
+
+```bash
+go tool wails3 task test:native
+```
+
+設定環境變數 `LUNARIA_VAULT` 可直接開啟指定的 Vault，不影響 App 記住的位置。
+
+## 結構
+
+- `lunavault/`：讀寫 Vault，不依賴畫面框架。
+- `motion/`：讀取與檢查動畫 JSON，不負責繪圖。
+- `util/`：與 Lunaria 無關的共用套件。
+  - `mdnote/`：解析與局部修改含 frontmatter 的 Markdown，其他內容原樣保留。
+  - `safefs/`：限制路徑、偵測外部修改、原子寫入。
+- `internal/practice/`：設定繼承、選牌規則、抽牌與統計。
+- `internal/pack/`：匯入與更新另外維護的內容包。
+- `internal/desktop/`：提供給畫面的 API 與牌圖。
+- `frontend/`：Vue 畫面。`bindings/` 由 Go 產生，不進版控。
+  - `src/motion/`：把動畫 JSON 畫出來。
+- `starter/`：內嵌的初始 Vault。
+
+## 圖片來源
+
+- **偉特塔羅**（`starter/Lunaria-Vault/牌組/偉特塔羅/牌圖/`）：Pamela Colman Smith 繪，1910 年 Pamela-A 版。取自 Wikimedia Commons 的「RWS Tarot 1910」系列（[範例](https://commons.wikimedia.org/wiki/File:RWS_Tarot_1910_-_00_The_Fool.png)），由 Missingdarling 上傳，標示為公有領域。這裡的版本縮小並轉成 WebP。
+- **牌背與背景**（`frontend/src/assets/back.webp`、`sky.webp`）：AI 生成。
+
+## 授權
+
+程式碼與自編內容採用 [BSD-3-Clause](LICENSE)。偉特塔羅的牌圖是公有領域，不在授權範圍內。
+
+建置 App 時會收集所用套件的授權，放進 `Contents/Resources/THIRD_PARTY_NOTICES.txt`。

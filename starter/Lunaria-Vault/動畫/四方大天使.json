@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "angel",
+  "title": "四方大天使",
+  "seconds": 35,
+  "captions": [
+    {"at": 0, "text": "黃袍紫邊 · 雙蛇杖 · 微風　·　振誦 Raphael"},
+    {"at": 20, "text": "藍袍橙邊 · 聖杯 · 瀑布　·　振誦 Gabriel"},
+    {"at": 40, "text": "猩紅綠邊 · 火劍 · 熱流　·　振誦 Michael"},
+    {"at": 60, "text": "綠袍褐邊 · 麥穗 · 大地　·　振誦 Uriel"},
+    {"at": 80, "text": "左腳向左跨開，藍色五芒星環身，金色六芒星在心口閃耀"}
+  ],
+  "layers": [
+    {"type": "text", "time": [0, 80], "x": 461, "y": 253, "text": "面東不轉身", "size": 15, "color": "gold"},
+    {"type": "compass", "time": [0, 20], "x": 461, "y": 136, "facing": 0, "plain": true},
+    {
+      "type": "angel",
+      "time": [0, 20],
+      "x": 185,
+      "y": 138,
+      "figure": "raphael",
+      "color": "#f7d35e",
+      "trim": "#ae8bdd",
+      "opacity": {"from": 0.5, "moves": [{"time": [0, 2.5], "to": 1, "ease": "linear"}]}
+    },
+    {"type": "text", "time": [0, 20], "x": 185, "y": 256, "text": "Raphael　前方 · 東", "size": 19, "color": "#f7d35e"},
+    {"type": "compass", "time": [20, 40], "x": 461, "y": 136, "facing": 2, "plain": true},
+    {
+      "type": "angel",
+      "time": [20, 40],
+      "x": 185,
+      "y": 138,
+      "figure": "gabriel",
+      "color": "#61b6ff",
+      "trim": "#ffa750",
+      "opacity": {"from": 0.5, "moves": [{"time": [20, 22.5], "to": 1, "ease": "linear"}]}
+    },
+    {"type": "text", "time": [20, 40], "x": 185, "y": 256, "text": "Gabriel　後方 · 西", "size": 19, "color": "#61b6ff"},
+    {"type": "compass", "time": [40, 60], "x": 461, "y": 136, "facing": 1, "plain": true},
+    {
+      "type": "angel",
+      "time": [40, 60],
+      "x": 185,
+      "y": 138,
+      "figure": "michael",
+      "color": "#f45951",
+      "trim": "#73d198",
+      "opacity": {"from": 0.5, "moves": [{"time": [40, 42.5], "to": 1, "ease": "linear"}]}
+    },
+    {"type": "text", "time": [40, 60], "x": 185, "y": 256, "text": "Michael　右方 · 南", "size": 19, "color": "#f45951"},
+    {"type": "compass", "time": [60, 80], "x": 461, "y": 136, "facing": 3, "plain": true},
+    {
+      "type": "angel",
+      "time": [60, 80],
+      "x": 185,
+      "y": 138,
+      "figure": "uriel",
+      "color": "#7eb978",
+      "trim": "#bb8657",
+      "opacity": {"from": 0.5, "moves": [{"time": [60, 62.5], "to": 1, "ease": "linear"}]}
+    },
+    {"type": "text", "time": [60, 80], "x": 185, "y": 256, "text": "Uriel　左方 · 北", "size": 19, "color": "#7eb978"},
+    {"type": "body", "time": [80, 100], "x": 300, "y": 137, "left": [-100, -48], "right": [100, -48], "spread": 22},
+    {
+      "type": "trace",
+      "time": [80, 100],
+      "x": 300,
+      "y": 137,
+      "draw": [80, 90],
+      "color": "blue",
+      "shapes": [[[-78, 106], [0, -113], [78, 106], [-116, -48], [116, -48], [-78, 106]]]
+    },
+    {
+      "type": "glow",
+      "time": [80, 100],
+      "x": 300,
+      "y": 106,
+      "radius": 40,
+      "scale": {"from": 0, "moves": [{"time": [89.6, 96.2667], "to": 1}]}
+    },
+    {
+      "type": "path",
+      "time": [80, 100],
+      "x": 300,
+      "y": 106,
+      "d": "M0 -21L18 10H-18ZM0 21L18 -10H-18Z",
+      "width": 2,
+      "color": "gold",
+      "scale": {"from": 0, "moves": [{"time": [89.6, 96.2667], "to": 1}]}
+    }
+  ]
+}

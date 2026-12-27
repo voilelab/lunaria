@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "rest",
+  "title": "放鬆觀想",
+  "seconds": 10,
+  "captions": [
+    {"at": 0, "text": "放鬆肩膀，保持自然呼吸"}
+  ],
+  "layers": [
+    {"type": "body", "x": 300, "y": 140},
+    {"type": "aura", "x": 300, "y": 140}
+  ]
+}

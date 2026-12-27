@@ -1,0 +1,172 @@
+package pack
+
+import (
+	"bytes"
+	"errors"
+	"io/fs"
+	"slices"
+
+	"github.com/voilelab/lunaria/lunavault"
+)
+
+// Action 是套用時對一個物件的處理。
+type Action string
+
+const (
+	ActionSame     Action = "same"     // 內容相同，只更新紀錄
+	ActionAdd      Action = "add"      // 新增
+	ActionUpdate   Action = "update"   // 只有來源改過
+	ActionConflict Action = "conflict" // 兩邊都改過，預設保留使用者的
+	ActionKeep     Action = "keep"     // 只有使用者改過
+	ActionDeleted  Action = "deleted"  // 使用者刪除過，預設不加回來
+	ActionRemove   Action = "remove"   // 來源已移除，移到 .trash
+	ActionDetach   Action = "detach"   // 來源已移除但仍保留，不再追蹤
+	ActionBlocked  Action = "blocked"  // Vault 的檔案有問題，不處理
+)
+
+// Change 是一個物件的預定處理。
+type Change struct {
+	lunavault.Ref
+	Title  string `json:"title"`
+	Path   string `json:"path"`
+	Action Action `json:"action"`
+	Reason string `json:"reason"`
+	Hunks  []Hunk `json:"hunks"` // 只有衝突時提供
+
+	isTracked bool
+	version   lunavault.Version // 預覽時 Vault 的版本
+	path      string            // 新增時的位置
+	data      []byte            // 來源內容
+}
+
+// Plan 是一次匯入或更新的預覽，建立時不寫入任何檔案。
+type Plan struct {
+	Pack        Manifest      `json:"pack"`
+	OldVersion  string        `json:"oldVersion"`
+	IsInstalled bool          `json:"isInstalled"`
+	HasChanges  bool          `json:"hasChanges"` // 有需要使用者確認的變更
+	Changes     []Change      `json:"changes"`
+	Missing     []Requirement `json:"missing"`
+	NoImages    []string      `json:"noImages"` // 筆記引用、但來源與 Vault 都沒有的圖片
+	Ignored     []string      `json:"ignored"`
+
+	installed *Installed
+}
+
+// NewPlan 比較上次匯入、來源與 Vault 三份內容。
+func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
+	if len(s.Problems) > 0 {
+		return nil, errors.New("內容包有問題，無法匯入")
+	}
+	if err := v.Rescan(); err != nil {
+		return nil, err
+	}
+	p := &Plan{Pack: s.Manifest, Changes: []Change{}, NoImages: []string{}, Ignored: append([]string{}, s.Ignored...)}
+	in, err := load(v, s.ID)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		in = &Installed{}
+	case err != nil:
+		return nil, err
+	default:
+		p.IsInstalled, p.OldVersion = true, in.Version
+	}
+	p.installed = in
+
+	inSource := map[lunavault.Ref]bool{}
+	for _, n := range s.notes {
+		inSource[n.Ref] = true
+		c, err := compare(v, in, s.ID, n)
+		if err != nil {
+			return nil, err
+		}
+		p.Changes = append(p.Changes, c)
+	}
+	leaveDeletedDecks(s.notes, p.Changes)
+	placed := locate(s.notes, p.Changes)
+	var images []Change
+	for _, i := range s.images {
+		c, err := compareImage(v, in, i, placed[i.path])
+		if err != nil {
+			return nil, err
+		}
+		inSource[c.Ref] = true
+		images = append(images, c)
+	}
+	for _, name := range s.absent {
+		if !slices.ContainsFunc(placed[name], func(u place) bool { return u.isUnset || hasImage(v, u.path) }) {
+			p.NoImages = append(p.NoImages, name)
+		}
+	}
+	removed, err := removals(v, in, s.ID, inSource)
+	if err != nil {
+		return nil, err
+	}
+	p.Changes = append(p.Changes, removed...)
+	p.Changes = append(p.Changes, images...)
+	// 圖片最後移除，引用它的筆記要先更新
+	unused, err := imageRemovals(v, in, inSource, p.Changes)
+	if err != nil {
+		return nil, err
+	}
+	p.Changes = append(p.Changes, unused...)
+
+	for _, r := range Missing(v, s.Requires) {
+		if !inSource[r.Ref] {
+			p.Missing = append(p.Missing, r)
+		}
+	}
+	p.HasChanges = !p.IsInstalled || slices.ContainsFunc(p.Changes, func(c Change) bool {
+		return slices.Contains([]Action{ActionAdd, ActionUpdate, ActionConflict, ActionRemove, ActionDetach, ActionBlocked}, c.Action)
+	})
+	return p, nil
+}
+
+// compare 決定來源中一個物件的處理，順序與 plan.md 的更新規則一致。
+func compare(v *lunavault.Vault, in *Installed, id string, n note) (Change, error) {
+	c := Change{Ref: n.Ref, Title: n.Title, Path: n.Path, path: n.Path, data: n.data, isTracked: in.has(n.Ref)}
+	var m lunavault.Meta
+	var mine []byte
+	_, err := v.Find(n.Ref) // 剛掃描過，不存在時不必像 Raw 那樣重掃
+	if err == nil {
+		m, mine, err = v.Raw(n.Ref)
+	}
+	if errors.Is(err, lunavault.ErrNotFound) {
+		c.Action = ActionAdd
+		if c.isTracked {
+			c.Action = ActionDeleted
+		}
+		return c, nil
+	}
+	if errors.Is(err, lunavault.ErrDuplicateID) {
+		c.Action, c.Reason = ActionBlocked, "Vault 裡有多個檔案使用同一個 ID"
+		return c, nil
+	}
+	if err != nil {
+		return c, err
+	}
+	c.Path, c.version = m.Path, m.Version
+	if bytes.Equal(mine, n.data) {
+		c.Action = ActionSame
+		return c, nil
+	}
+	if m.ReadOnly {
+		c.Action, c.Reason = ActionBlocked, "Vault 裡的檔案格式較新，只能讀取"
+		return c, nil
+	}
+	var base []byte
+	if c.isTracked {
+		if base, err = readBase(v, id, n.Ref); err != nil {
+			return c, err
+		}
+	}
+	switch {
+	case base != nil && bytes.Equal(base, mine):
+		c.Action = ActionUpdate
+	case base != nil && bytes.Equal(base, n.data):
+		c.Action, c.Title = ActionKeep, m.Title
+	default:
+		c.Action, c.Hunks = ActionConflict, diff(string(mine), string(n.data))
+	}
+	return c, nil
+}

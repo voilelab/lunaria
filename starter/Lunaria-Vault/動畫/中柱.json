@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "axis",
+  "title": "中柱光球",
+  "seconds": 10,
+  "param": "point",
+  "variants": {
+    "crown": {"name": "頭頂"},
+    "neck": {"name": "頸後"},
+    "solar": {"name": "太陽神經叢"},
+    "pelvis": {"name": "骨盆中央"},
+    "feet": {"name": "雙腳"}
+  },
+  "captions": [
+    {"at": 0, "text": "{name} · 保留上方光球與連線，振誦三至四次"}
+  ],
+  "layers": [
+    {"type": "body", "x": 300, "y": 140},
+    {
+      "type": "pillar",
+      "x": 300,
+      "y": 140,
+      "heights": [-108, -58, -16, 22, 98],
+      "index": "{index}",
+      "grow": [0, 50],
+      "label": "{name}"
+    }
+  ]
+}

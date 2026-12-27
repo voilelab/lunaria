@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "spiral",
+  "title": "光體循環 · 螺旋",
+  "seconds": 10,
+  "captions": [
+    {"at": 0, "text": "吸氣 · 光從雙腳逆時針盤旋上升"},
+    {"at": 50, "text": "吐氣 · 光自頭頂如泉水散開，回到腳下"}
+  ],
+  "layers": [
+    {"type": "body", "x": 300, "y": 140},
+    {"type": "pillar", "x": 300, "y": 140, "heights": [-108, -58, -16, 22, 98]},
+    {"type": "spiral", "x": 300, "y": 140}
+  ]
+}

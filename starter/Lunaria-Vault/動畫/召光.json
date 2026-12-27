@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "light",
+  "title": "召光 IAO",
+  "seconds": 10,
+  "captions": [
+    {"at": 0, "text": "振誦 I–A–O，想像光從上方降下"}
+  ],
+  "layers": [
+    {
+      "type": "body",
+      "x": 300,
+      "y": 140,
+      "left": {"from": [-76, -104], "moves": [{"time": [0, 33.3333], "to": [20, -46]}]},
+      "right": {"from": [76, -104], "moves": [{"time": [0, 33.3333], "to": [-20, -46]}]}
+    },
+    {
+      "type": "glow",
+      "x": 300,
+      "y": 140,
+      "at": {"from": [0, -140], "moves": [{"time": [0, 100], "to": [0, 75], "ease": "linear"}]},
+      "radius": 112
+    },
+    {
+      "type": "line",
+      "x": 300,
+      "y": 140,
+      "start": [0, -139],
+      "end": {"from": [0, -140], "moves": [{"time": [0, 100], "to": [0, 75], "ease": "linear"}]},
+      "width": 3,
+      "color": "white"
+    },
+    {"type": "text", "x": 124, "y": 152, "text": "IAO", "size": 42, "color": "gold"}
+  ]
+}

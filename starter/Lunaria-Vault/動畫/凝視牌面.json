@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "card",
+  "title": "凝視牌面",
+  "seconds": 10,
+  "height": 120,
+  "param": "limit",
+  "variants": {
+    "true": {"cue": "凝視牌面，留意最先吸引你的細節"},
+    "false": {"cue": "想像走入牌面，停下來觀察四周"}
+  },
+  "captions": [
+    {"at": 0, "text": "{cue}"}
+  ],
+  "layers": [
+    {"type": "ripples", "x": 300, "y": 60}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "ink",
+  "title": "書寫",
+  "seconds": 9,
+  "height": 120,
+  "captions": [
+    {"at": 0, "text": "寫下這次練習中最清晰的印象"}
+  ],
+  "layers": [
+    {"type": "writing", "x": 0, "y": 0}
+  ]
+}
