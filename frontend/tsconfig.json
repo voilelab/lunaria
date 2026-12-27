@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "bindings", "tests", "*.ts"]
+  "include": ["src", "bindings", "tests", "tests-web", "*.ts"]
 }

@@ -3,7 +3,6 @@ package desktop
 
 import (
 	"cmp"
-	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,8 +12,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/voilelab/lunaria/lunavault"
 	"github.com/voilelab/lunaria/starter"
@@ -58,24 +55,23 @@ type State struct {
 	Error    string              `json:"error"` // 啟動時無法開啟上次 Vault 的原因
 }
 
-// ServiceStartup 開啟上次使用的 Vault。失敗時顯示歡迎畫面，不中斷啟動。
-func (s *Service) ServiceStartup(context.Context, application.ServiceOptions) error {
+// start 開啟上次使用的 Vault。失敗時顯示歡迎畫面，不中斷啟動。
+func (s *Service) start() {
 	p := s.opts.VaultPath
 	if p == "" {
 		c, err := loadConfig(s.opts.ConfigDir)
 		if err != nil {
 			s.lastError = fmt.Sprintf("無法讀取設定：%v", err)
-			return nil
+			return
 		}
 		p, s.lastDeck, s.packSources = c.LastVault, c.LastDeck, c.PackSources
 	}
 	if p == "" {
-		return nil
+		return
 	}
 	if err := s.open(p); err != nil {
 		s.lastError = err.Error()
 	}
-	return nil
 }
 
 // ServiceShutdown 關閉 Vault。

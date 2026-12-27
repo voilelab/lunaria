@@ -1,11 +1,11 @@
-// 收集打包進 App 的第三方套件授權。用法：node notices.mjs <輸出檔> [go build tags]
+// 收集打包進 App 的第三方套件授權。用法：node notices.mjs <輸出檔> [go build tags] [Go 套件] [vite mode]
 // Go 的目標平台取自 GOOS、GOARCH 與 CGO_ENABLED。
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'vite'
 
-const [output, tags = ''] = process.argv.slice(2)
+const [output, tags = '', target = '.', mode = 'production'] = process.argv.slice(2)
 if (!output) throw new Error('缺少輸出檔')
 const here = import.meta.dirname
 const root = join(here, '..')
@@ -22,6 +22,7 @@ function texts(name, dir) {
 const packages = new Set()
 await build({
   root: here,
+  mode,
   logLevel: 'warn',
   build: { write: false },
   plugins: [{
@@ -51,7 +52,7 @@ const entries = [...packages].sort().map((name) => {
   const dir = join(here, 'node_modules', name)
   return [`${name} ${JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version}`, special[name]?.(dir) ?? texts(name, dir)]
 })
-const modules = new Set(go('list', '-tags', tags, '-deps', '-f', '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}\t{{.Dir}}{{end}}{{end}}', '.').split('\n').filter(Boolean))
+const modules = new Set(go('list', '-tags', tags, '-deps', '-f', '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}\t{{.Dir}}{{end}}{{end}}', target).split('\n').filter(Boolean))
 if (!modules.size) throw new Error('找不到任何 Go 模組')
 for (const line of [...modules].sort()) {
   const [name, dir] = line.split('\t')

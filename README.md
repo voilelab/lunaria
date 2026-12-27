@@ -32,7 +32,19 @@ go tool wails3 task test
 go tool wails3 task test:native
 ```
 
+建置並測試網頁版，輸出在 `bin/web/`：
+
+```bash
+go tool wails3 task test:web
+```
+
 設定環境變數 `LUNARIA_VAULT` 可直接開啟指定的 Vault，不影響 App 記住的位置。
+
+## 網頁版
+
+同一份 Go 程式編譯成 WebAssembly，在瀏覽器中執行，不需要伺服器。資料存在瀏覽器的 IndexedDB，第一次開啟會建立初始 Vault。不支援開啟資料夾與內容包，同時只能用一個分頁。
+
+發布到 GitHub Pages：在 Actions 頁選 **pages**，按 **Run workflow**。第一次發布前，先到 Settings → Pages 把 Source 設成 **GitHub Actions**。
 
 ## 結構
 
@@ -46,6 +58,8 @@ go tool wails3 task test:native
 - `internal/desktop/`：提供給畫面的 API 與牌圖。
 - `frontend/`：Vue 畫面。`bindings/` 由 Go 產生，不進版控。
   - `src/motion/`：把動畫 JSON 畫出來。
+  - `src/web/`：網頁版的檔案系統與啟動程式。
+- `web/`：網頁版的 Go 進入點。
 - `starter/`：內嵌的初始 Vault。
 
 ## 圖片來源

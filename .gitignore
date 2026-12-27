@@ -4,5 +4,6 @@
 /frontend/dist/*
 !/frontend/dist/.gitkeep
 /frontend/bindings/
+/frontend/web-build/
 /frontend/test-results*/
 node_modules/

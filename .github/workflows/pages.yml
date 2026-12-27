@@ -1,0 +1,31 @@
+name: pages
+run-name: 發布網頁版（${{ github.ref_name }}）
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version-file: go.mod }
+      - run: CGO_ENABLED=0 go tool wails3 task setup && cd frontend && npx playwright install --with-deps chromium
+      - run: CGO_ENABLED=0 go tool wails3 task test:web # 會先建置
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: bin/web }
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
