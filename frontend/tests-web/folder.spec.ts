@@ -1,4 +1,18 @@
-import { expect, test, type Page } from '@playwright/test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test as base, type Page } from '@playwright/test'
+
+// 使用一般設定檔：Chromium 153 在無痕環境從 IndexedDB 讀回資料夾時會崩潰
+const test = base.extend({
+  context: async ({ playwright, launchOptions, baseURL, viewport, locale, timezoneId }, use) => {
+    const profile = await mkdtemp(join(tmpdir(), 'lunaria-')) // 語系不是 UTF-8 時，路徑有中文會打不開
+    const context = await playwright.chromium.launchPersistentContext(profile, { ...launchOptions, baseURL, viewport, locale, timezoneId })
+    await use(context)
+    await context.close()
+    await rm(profile, { recursive: true, force: true })
+  },
+})
 
 // 選資料夾的對話框無法自動操作，改用瀏覽器內建的檔案系統（OPFS）代替，讀寫介面相同
 test.beforeEach(async ({ page }) => {
