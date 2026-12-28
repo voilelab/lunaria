@@ -46,6 +46,8 @@ go tool wails3 task test:web
 
 支援 File System Access API 的瀏覽器（Chrome、Edge）可以在設定頁授權資料夾，直接讀寫磁碟上的 Vault，也能匯入內容包。重新開啟瀏覽器後可能要再按一次允許。其他瀏覽器只能用瀏覽器內的 Vault。
 
+可以從瀏覽器安裝成獨立視窗的 App，但開啟時仍需要網路。圖示由 `build/icon.svg` 轉出，放在 `frontend/public-web/`。
+
 發布到 GitHub Pages：在 Actions 頁選 **pages**，按 **Run workflow**。第一次發布前，先到 Settings → Pages 把 Source 設成 **GitHub Actions**。
 
 ## 結構
