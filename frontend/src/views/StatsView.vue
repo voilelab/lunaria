@@ -84,4 +84,5 @@ h3 { margin-top: 18px; }
 .reversed { background: #a8742a; }
 .key { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; }
 @media (max-width: 1000px) { .pair { grid-template-columns: 100%; } dl { grid-template-columns: repeat(2, 1fr); gap: 16px 0; } }
+@media (max-width: 700px) { dl div:nth-child(odd) { border-left: 0; } dl div { padding: 0 18px; } }
 </style>

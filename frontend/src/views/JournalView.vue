@@ -63,14 +63,15 @@ watch([day, month, type], () => {
 <template>
   <div class="row head"><h1>儀式日誌</h1><button type="button" @click="isAdding = true">補登紀錄</button></div>
   <p v-if="error" role="alert">{{ error }}</p>
-  <div v-else-if="entries" class="journal">
+  <div v-else-if="entries" class="journal" :class="{ reading: id }">
+    <RouterLink class="more back" to="/journal">‹　全部日誌</RouterLink>
     <aside class="paper">
       <MonthCalendar v-model:month="month" v-model:day="day" :counts="counts" />
       <label v-if="types.length > 1" class="field"><span>儀式</span><select v-model="type"><option value="">全部</option><option v-for="[key, title] in types" :key="key" :value="key">{{ title }}</option></select></label>
       <nav aria-label="日誌列表">
         <template v-for="(e, i) in shown" :key="e.id">
           <h3 v-if="e.day !== shown[i - 1]?.day">{{ e.day || '沒有日期' }}</h3>
-          <RouterLink :to="`/journal/${e.id}`" replace :aria-current="e.id === current ? 'true' : undefined">
+          <RouterLink :to="`/journal/${e.id}`" :replace="!!id" :aria-current="e.id === current ? 'true' : undefined">
             <small>{{ e.clock }}<template v-if="e.isExample">　範例</template></small><b>{{ e.title }}</b><span class="muted">{{ entrySummary(e) }}</span>
           </RouterLink>
         </template>
@@ -93,4 +94,12 @@ h3 { font: 16px Georgia, serif; color: #84602c; margin: 8px 0 6px; }
 nav a { display: grid; padding: 10px; margin-bottom: 6px; border-left: 2px solid var(--line); border-radius: 0 8px 8px 0; }
 nav a:hover { background: #f5eee0; }
 nav a[aria-current] { border-color: var(--gold); background: #efe7d8; }
+.back { display: none; }
+/* 手機一次只顯示列表或一篇紀錄 */
+@media (max-width: 700px) {
+  .journal { grid-template-columns: 100%; gap: 14px; }
+  .reading .back { display: block; }
+  .reading aside, .journal:not(.reading) > article { display: none; }
+  nav { max-height: none; }
+}
 </style>

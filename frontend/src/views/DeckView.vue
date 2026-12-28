@@ -97,4 +97,5 @@ h1 { margin: 0; }
 img { width: 100%; aspect-ratio: .586; object-fit: contain; border-radius: 5px; }
 .off { opacity: .5; }
 [role='alert'] { color: #91332f; }
+@media (max-width: 700px) { .cards { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); } }
 </style>

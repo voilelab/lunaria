@@ -9,6 +9,7 @@ const paths = {
   stats: 'M4 21V11H8V21Z M10 21V4H14V21Z M16 21V14H20V21Z',
   rule: 'M4 6L6 8L9 4 M4 13L6 15L9 11 M4 20L6 22L9 18 M12 6H21 M12 13H21 M12 20H21',
   search: 'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10 M15 15L21 21',
+  more: 'M5 12H5.01 M12 12H12.01 M19 12H19.01',
   card: 'M4 7L13 4L17 18L8 21Z M13 6H21V20H15',
 }
 defineProps<{ name: keyof typeof paths }>()

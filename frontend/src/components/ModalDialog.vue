@@ -23,4 +23,5 @@ dialog::backdrop { background: #13233b77; backdrop-filter: blur(4px); }
 .body { padding: 24px; }
 h2 { margin: 0; }
 .row { margin-bottom: 16px; }
+@media (max-width: 700px) { .body { padding: 18px; } }
 </style>
