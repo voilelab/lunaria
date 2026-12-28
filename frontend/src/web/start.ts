@@ -100,6 +100,7 @@ export async function startWeb(show: (message: string, progress?: number) => voi
   })
   await flush()
   void downloadImages()
+  void navigator.serviceWorker?.register('./sw.js').catch(() => {}) // 不支援時只是不能離線
 
   const last = lastVault()
   setWebHost({
