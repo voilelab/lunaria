@@ -108,3 +108,39 @@ test('可以安裝成 App', async ({ page }) => {
   const { installabilityErrors } = await client.send('Page.getInstallabilityErrors')
   expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([])
 })
+
+test.describe('手機', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+
+  test('用底部導覽列切換頁面，內容不超出畫面', async ({ page }) => {
+    const fits = () => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.goto('/')
+    const bar = page.getByRole('navigation', { name: '主選單' })
+    for (const name of ['儀式', '儀式日誌', '牌組']) {
+      await bar.getByRole('link', { name, exact: true }).click()
+      await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible()
+      await fits()
+    }
+    for (const name of ['練習統計', '牌陣', '選牌規則', '搜尋', '設定']) {
+      await bar.getByRole('button', { name: '更多' }).click()
+      await page.getByRole('dialog').getByRole('link', { name }).click()
+      await expect(page.getByRole('dialog')).toBeHidden()
+      await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible()
+      await fits()
+    }
+  })
+
+  test('日誌在列表與內文之間切換', async ({ page }) => {
+    await page.goto('/#/journal')
+    const list = page.getByRole('navigation', { name: '日誌列表' })
+    await expect(page.getByRole('article')).toBeHidden()
+    await list.getByRole('link').first().click()
+    await expect(page.getByRole('article')).toBeVisible()
+    await expect(list).toBeHidden()
+    await page.goBack()
+    await expect(list).toBeVisible()
+    await list.getByRole('link').first().click()
+    await page.getByRole('link', { name: '全部日誌' }).click()
+    await expect(list).toBeVisible()
+  })
+})

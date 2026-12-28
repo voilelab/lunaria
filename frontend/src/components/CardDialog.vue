@@ -80,4 +80,5 @@ img { width: 100%; max-height: 68dvh; object-fit: contain; border-radius: 8px; }
 section { padding: 10px 14px; margin-bottom: 10px; border-left: 3px solid var(--line); }
 form { display: grid; gap: 12px; }
 .current { border-color: var(--gold); background: #f7ecd5; }
+@media (max-width: 700px) { .study { grid-template-columns: 100%; gap: 16px; } img { max-height: 40dvh; } }
 </style>

@@ -34,4 +34,5 @@ section { display: flex; gap: 24px; margin-bottom: 20px; }
 section > div { display: grid; gap: 10px; justify-items: start; align-content: start; }
 h2 { margin: 0; }
 img { display: block; width: 110px; border-radius: 6px; box-shadow: 0 5px 12px #21253230; }
+@media (max-width: 700px) { section { gap: 16px; } img { width: 84px; } }
 </style>

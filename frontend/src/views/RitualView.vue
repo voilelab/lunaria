@@ -72,4 +72,5 @@ li small { margin-bottom: 8px; }
 .prompts p { display: flex; gap: 14px; margin: 4px 0; white-space: pre-line; }
 .prompts time { min-width: 6em; color: #80602e; font-variant-numeric: tabular-nums; }
 [role='alert'] { color: #91332f; }
+@media (max-width: 700px) { .row + .actions { margin: 6px 0 16px; } }
 </style>

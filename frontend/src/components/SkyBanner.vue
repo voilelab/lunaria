@@ -58,4 +58,6 @@ const title = computed(() => `${props.date.getFullYear()} 年 ${props.date.getMo
 .text { padding: clamp(26px, 3.2vw, 48px); background: linear-gradient(90deg, #162b49 0%, #162b49ac 34%, transparent 63%); }
 .text small { letter-spacing: .17em; font: 13px Georgia, var(--serif); color: #eed095; }
 .text h1 { font: normal clamp(27px, 3vw, 43px) var(--serif); letter-spacing: .04em; margin: 13px 0; }
+/* 月亮移到日期右邊 */
+@media (max-width: 700px) { .sky svg { translate: 28% 0; } .text { padding: 26px 20px; } .text h1 { font-size: 24px; } }
 </style>

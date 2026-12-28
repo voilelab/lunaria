@@ -185,6 +185,6 @@ progress::-webkit-progress-value { background: #ac813f; }
 details { margin-top: 18px; padding: 12px 0; border-block: 1px solid var(--line); text-align: left; }
 summary { cursor: pointer; }
 textarea { margin-top: 10px; }
-footer { position: sticky; bottom: 0; display: grid; gap: 8px; margin-top: 18px; padding: 12px 0; background: #fffdf6f2; }
+footer { position: sticky; bottom: var(--bottom); display: grid; gap: 8px; margin-top: 18px; padding: 12px 0; background: #fffdf6f2; }
 [aria-current] { font-weight: bold; }
 </style>

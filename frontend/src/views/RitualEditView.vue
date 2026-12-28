@@ -162,7 +162,7 @@ li { padding: 12px 18px; }
 .fields { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
 .check { display: flex; align-items: center; gap: 8px; }
-footer { position: sticky; bottom: 12px; padding: 12px 18px; }
+footer { position: sticky; bottom: calc(12px + var(--bar)); padding: 12px 18px; }
 footer p { margin: 0 0 10px; }
 footer .actions { justify-content: space-between; }
 </style>
