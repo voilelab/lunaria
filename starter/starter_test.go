@@ -39,6 +39,26 @@ func TestCreate(t *testing.T) {
 	}
 }
 
+// 新增檔案時，go:embed 的清單可能漏掉它。
+func TestCreateCopiesEverything(t *testing.T) {
+	dir, err := Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = fs.WalkDir(os.DirFS(FolderName), ".", func(p string, _ fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if _, err := os.Stat(filepath.Join(dir, p)); err != nil && filepath.Base(p) != ".DS_Store" {
+			t.Error(err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestMotions(t *testing.T) {
 	vault, _ := fs.Sub(files, FolderName)
 	if _, problems := motion.Scan(vault); len(problems) > 0 {
@@ -65,7 +85,7 @@ func TestLinksResolve(t *testing.T) {
 				continue
 			}
 			target := filepath.ToSlash(filepath.Join(filepath.Dir(p), l.Target))
-			if _, err := fs.Stat(files, target); err != nil {
+			if _, err := os.Stat(target); err != nil {
 				t.Errorf("%s 的連結失效：%s", p, l.Target)
 			}
 		}

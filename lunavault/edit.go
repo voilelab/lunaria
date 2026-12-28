@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/voilelab/lunaria/util/mdnote"
 )
@@ -278,6 +279,19 @@ func (v *Vault) CopyDeck(id, title string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	images := map[string][]byte{} // 先讀完再寫入，避免留下半套
+	for _, c := range cards {
+		if c.Image == "" {
+			continue
+		}
+		data, _, _, err := v.Image(c.Image)
+		if errors.Is(err, syscall.ENETDOWN) { // 網頁版的牌圖還沒下載
+			return "", errors.New("牌圖還沒下載完，請確認網路連線後再試")
+		}
+		if err == nil {
+			images[c.Image] = data
+		}
+	}
 	newID := NewID()
 	from, to := path.Dir(deck.Path), v.freeFolder("牌組/"+SafeName(title), newID)
 	// 保留資料夾內的相對位置，連結才不會失效
@@ -304,7 +318,7 @@ func (v *Vault) CopyDeck(id, title string) (string, error) {
 	}
 	for _, c := range cards {
 		if c.Image != "" {
-			if data, _, _, err := v.Image(c.Image); err == nil {
+			if data, ok := images[c.Image]; ok {
 				if _, err := v.dir.Create(target(c.Image), data); err != nil && !errors.Is(err, fs.ErrExist) {
 					return "", err
 				}

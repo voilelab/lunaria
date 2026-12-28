@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const back = fileURLToPath(new URL('../src/assets/back.webp', import.meta.url))
 
@@ -18,7 +18,7 @@ test('抽牌紀錄在重新載入後仍在', async ({ page }) => {
   }
   await page.getByRole('button', { name: '抽牌', exact: true }).click()
   await page.getByRole('button', { name: '指引，點選翻開' }).click()
-  const card = page.locator('.board img[src^="blob:"]')
+  const card = page.locator('.board img:not([src*="/back-"])')
   await expect.poll(() => card.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 
   await page.reload()
@@ -45,4 +45,52 @@ test('同時只有一個分頁能使用', async ({ page, context }) => {
   await expect(other.getByText('已在另一個分頁開啟')).toBeVisible()
   await page.close()
   await expect(other.getByText('觀測書桌')).toBeVisible()
+})
+
+/** 瀏覽器內還沒下載的牌圖數。 */
+const missing = (page: Page) => page.evaluate(() => new Promise<number>((done) => {
+  indexedDB.open('lunaria').onsuccess = (event) => {
+    const db = (event.target as IDBOpenDBRequest).result
+    db.transaction('files').objectStore('files').getAll().onsuccess = (e) => {
+      done((e.target as IDBRequest<unknown[]>).result.filter((value) => typeof value === 'string').length)
+      db.close()
+    }
+  }
+}))
+
+test('牌圖下載失敗時仍能進入，下次啟動補齊', async ({ page }) => {
+  await page.route(/\.webp$/, (route) => /back-|sky-/.test(route.request().url()) ? route.continue() : route.abort())
+  await page.goto('/#/decks/rws')
+  await expect(page.locator('.cards img').first()).toBeAttached()
+  expect(await missing(page)).toBeGreaterThan(0)
+
+  // 不能默默複製出沒有圖的牌組
+  await page.getByRole('button', { name: '複製牌組' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: '複製', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toContainText('牌圖還沒下載完')
+
+  await page.unrouteAll()
+  await page.reload()
+  await expect.poll(() => missing(page)).toBe(0)
+
+  // 之後不再需要網路上的牌圖
+  await page.route(/\/\d\d-.*\.webp/, (route) => route.abort())
+  await page.reload()
+  const image = page.locator('.cards img').first()
+  await expect(image).toHaveAttribute('src', /^blob:/)
+  await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
+})
+
+test('載入時顯示進度，失敗時可以重試', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((done) => { release = done })
+  await page.route(/\.wasm$/, async (route) => { await held; await route.abort() })
+  await page.goto('/')
+  await expect(page.getByRole('progressbar', { name: '載入進度' })).toBeVisible()
+  release()
+  await expect(page.getByRole('alert')).toContainText('無法啟動')
+  await page.unrouteAll()
+  await page.getByRole('button', { name: '重新載入' }).click()
+  await expect(page.getByText('觀測書桌')).toBeVisible()
 })

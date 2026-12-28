@@ -2,8 +2,13 @@
 // 一般路徑讀寫都在記憶體，再整批存進 IndexedDB；掛載的資料夾直接讀寫磁碟。
 import * as disk from './folders'
 import { fail, resolve } from './path'
+import { starterImages } from './starter'
 
-type Node = { ino: number; data: Uint8Array<ArrayBuffer> | null } // data 為 null 表示資料夾
+type Node = {
+  ino: number
+  data: Uint8Array<ArrayBuffer> | null // null 表示資料夾
+  source?: string // 還沒下載的內建牌圖，data 先是空的
+}
 type Callback = (error: Error | null, value?: unknown) => void
 
 const TEMP = '/tmp' // 不保存
@@ -11,7 +16,7 @@ const constants = { O_WRONLY: 1, O_RDWR: 2, O_CREAT: 0o100, O_EXCL: 0o200, O_TRU
 
 let lastIno = 0
 let lastFd = 2
-const newNode = (data: Node['data']): Node => ({ ino: ++lastIno, data })
+const newNode = (data: Node['data'], source?: string): Node => ({ ino: ++lastIno, data, source })
 const nodes = new Map<string, Node>([['/', newNode(null)], [TEMP, newNode(null)]])
 const handles = new Map<number, { node: Node; path: string; pos: number; isAppend: boolean }>()
 const dirty = new Set<string>()
@@ -19,6 +24,37 @@ const dirty = new Set<string>()
 const parent = (path: string) => path.slice(0, path.lastIndexOf('/')) || '/'
 const find = (path: string) => nodes.get(resolve(path)) ?? fail('ENOENT')
 const handle = (fd: number) => handles.get(fd) ?? fail('EBADF')
+
+// 內建牌圖，建立 Vault 時由 Go 連結過去。路徑與 starter/images_js.go 一致
+const STARTER = TEMP + '/starter'
+for (const source of starterImages.keys()) {
+  const path = `${STARTER}/${source}`
+  for (let at = STARTER.length; at > 0; at = path.indexOf('/', at + 1)) {
+    const dir = path.slice(0, at)
+    if (!nodes.has(dir)) nodes.set(dir, newNode(null))
+  }
+  nodes.set(path, newNode(new Uint8Array(), source))
+}
+
+const downloads = new WeakMap<Node, Promise<void>>()
+
+/** 確保內容已下載。失敗後可以再試。 */
+function ready(node: Node): Promise<void> {
+  if (!node.source) return Promise.resolve()
+  let download = downloads.get(node)
+  if (!download) {
+    download = (async () => {
+      const url = starterImages.get(node.source!)
+      const response = url ? await fetch(url, { priority: 'low' }).catch(() => null) : null
+      const data = response?.ok ? await response.arrayBuffer().catch(() => null) : null
+      if (!data) return fail('ENETDOWN')
+      node.data = new Uint8Array(data)
+      node.source = undefined
+    })().finally(() => downloads.delete(node))
+    downloads.set(node, download)
+  }
+  return download
+}
 
 function touch(path: string) {
   if (path !== TEMP && !path.startsWith(TEMP + '/')) dirty.add(path)
@@ -54,9 +90,10 @@ function resize(node: Node, length: number) {
 }
 
 const operations = {
-  open(name: string, flags: number) {
+  open(name: string, flags: number): number | Promise<number> {
     const path = resolve(name)
     let node = nodes.get(path)
+    if (node?.source) return ready(node).then(() => operations.open(name, flags))
     if (node && flags & constants.O_CREAT && flags & constants.O_EXCL) fail('EEXIST')
     if (!node) {
       if (!(flags & constants.O_CREAT)) fail('ENOENT')
@@ -154,9 +191,15 @@ const operations = {
   symlink: () => fail('ENOSYS'),
 }
 
+async function content(path: string) {
+  const node = find(path)
+  await ready(node)
+  return node.data
+}
+
 /** 把記憶體中的檔案或整個資料夾寫到磁碟。 */
 async function store(from: string, to: string) {
-  const { data } = find(from)
+  const data = await content(from)
   if (data) return disk.write(to, data)
   await disk.mkdir(to)
   try {
@@ -196,11 +239,13 @@ const diskOperations: Record<string, (path: string, other: string) => Promise<un
   async link(from, to) {
     if (!disk.isMounted(to)) fail('EXDEV')
     await ensureNew(to)
-    await disk.write(to, disk.isMounted(from) ? await disk.read(from) : find(from).data ?? fail('EISDIR'))
+    await disk.write(to, disk.isMounted(from) ? await disk.read(from) : await content(from) ?? fail('EISDIR'))
   },
   async rename(from, to) {
     if (disk.isMounted(from) || !disk.isMounted(to)) fail('EXDEV')
     if (!find(from).data) await ensureNew(to)
+    // 先下載完再開始寫
+    await Promise.all([...nodes].map(([path, node]) => path.startsWith(from + '/') && ready(node)))
     await store(from, to)
     discard(from)
   },
@@ -261,7 +306,10 @@ export async function load() {
   const paths = tx.objectStore(FOLDERS).getAllKeys()
   const folders = tx.objectStore(FOLDERS).getAll()
   await finished(tx)
-  keys.result.forEach((key, i) => nodes.set(String(key), newNode(values.result[i])))
+  keys.result.forEach((key, i) => {
+    const value: Node['data'] | string = values.result[i]
+    nodes.set(String(key), typeof value === 'string' ? newNode(new Uint8Array(), value) : newNode(value))
+  })
   paths.result.forEach((path, i) => disk.mount(String(path), folders.result[i]))
 }
 
@@ -299,7 +347,7 @@ export function flush(): Promise<void> {
       const tx = db.transaction(STORE, 'readwrite')
       for (const path of paths) {
         const node = nodes.get(path)
-        if (node) tx.objectStore(STORE).put(node.data, path)
+        if (node) tx.objectStore(STORE).put(node.source ?? node.data, path) // 還沒下載時只記來源
         else tx.objectStore(STORE).delete(path)
       }
       await finished(tx)
@@ -308,6 +356,18 @@ export function flush(): Promise<void> {
       throw new Error(`無法存進瀏覽器：${error instanceof Error ? error.message : error}`)
     }
   })
+}
+
+/** 在背景下載還缺的牌圖並存檔。失敗的留到下次啟動或用到時再試。 */
+export async function downloadImages() {
+  await Promise.allSettled([...nodes].map(async ([path, node]) => {
+    if (!node.source || path.startsWith(TEMP + '/')) return
+    await ready(node)
+    if (nodes.get(path) !== node || dirty.has(path)) return // 改過的由 flush 處理
+    const tx = db.transaction(STORE, 'readwrite')
+    tx.objectStore(STORE).put(node.data, path)
+    await finished(tx)
+  }))
 }
 
 const PICKED = TEMP + '/picked'
@@ -327,8 +387,9 @@ const urls = new WeakMap<Uint8Array, string>()
 
 /** 記憶體中圖片的網址。內容不變時網址相同。 */
 export function fileUrl(path: string): string {
-  const data = nodes.get(resolve(path))?.data
+  const { data, source } = nodes.get(resolve(path)) ?? {}
   if (!data) return 'data:,'
+  if (source) return starterImages.get(source) ?? 'data:,'
   let url = urls.get(data)
   if (!url) urls.set(data, url = URL.createObjectURL(new Blob([data])))
   return url
