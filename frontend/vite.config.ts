@@ -1,4 +1,5 @@
-import { statSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, statSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
@@ -13,8 +14,29 @@ const webHead: Plugin = {
   ],
 }
 
+/** 產生 Service Worker，填入要快取的檔案與首頁。 */
+const offline: Plugin = {
+  name: 'offline',
+  enforce: 'post',
+  generateBundle: {
+    order: 'post',
+    handler(_options, bundle) {
+      const files = Object.values(bundle)
+        .filter((file) => file.fileName !== 'index.html' && !(file.type === 'asset' && file.originalFileNames.some((name) => name.includes('starter/'))))
+        .map((file) => file.fileName).sort()
+      const index = bundle['index.html']
+      if (index?.type !== 'asset') throw new Error('找不到 index.html')
+      const code = readFileSync(new URL('src/web/sw.js', import.meta.url), 'utf8')
+      const html = String(index.source)
+      const version = createHash('sha256').update(JSON.stringify([files, html, code])).digest('hex').slice(0, 12)
+      const values = Object.entries({ VERSION: version, FILES: files, INDEX: html }).map(([name, value]) => `const ${name} = ${JSON.stringify(value)}\n`)
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: values.join('') + code })
+    },
+  },
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [vue(), mode === 'web' && webHead],
+  plugins: [vue(), mode === 'web' && [webHead, offline]],
   publicDir: mode === 'web' ? 'public-web' : 'public',
   define: mode === 'web' ? { WASM_SIZE: statSync(new URL('web-build/lunaria.wasm', import.meta.url)).size } : {},
   // 內嵌在 App 裡，不需要拆檔與內嵌圖片
