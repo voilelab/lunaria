@@ -15,7 +15,7 @@ func usedBy(title string) string { return fmt.Sprintf("「%s」仍在使用，�
 func leaveDeletedDecks(notes []note, changes []Change) {
 	isDeleted := map[string]bool{}
 	for _, c := range changes {
-		if c.Kind == lunavault.KindDeck && c.Action == ActionDeleted {
+		if c.Kind == lunavault.KindDeck && c.isAbsent() {
 			isDeleted[c.ID] = true
 		}
 	}
@@ -30,7 +30,7 @@ func leaveDeletedDecks(notes []note, changes []Change) {
 var removeOrder = map[lunavault.Kind]int{lunavault.KindRitual: 0, lunavault.KindCard: 2, lunavault.KindDeck: 3}
 
 // removals 處理來源已移除的筆記。沒改過也沒人使用才移除。
-func removals(v *lunavault.Vault, in *Installed, id string, inSource map[lunavault.Ref]bool) ([]Change, error) {
+func removals(v *lunavault.Vault, in *Installed, o others, id string, inSource map[lunavault.Ref]bool) ([]Change, error) {
 	var gone []Item
 	for _, item := range in.Items {
 		if item.Kind != KindImage && !inSource[item.Ref] {
@@ -77,6 +77,8 @@ func removals(v *lunavault.Vault, in *Installed, id string, inSource map[lunavau
 		switch {
 		case base == nil || !bytes.Equal(base, mine):
 			c.Reason = "你改過，會保留"
+		case o.user(item.Ref, "") != nil:
+			c.Reason = alsoIn(o.user(item.Ref, ""))
 		case isUsed:
 			c.Reason = usedBy(user)
 		default:

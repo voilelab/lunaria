@@ -106,3 +106,28 @@ test('匯入整副牌組，圖片衝突時並列比較', async ({ page }) => {
   await page.goto('/#/decks/example-deck')
   await expect(page.locator('img').first()).toBeVisible()
 })
+
+test('兩個內容包有相同內容時，由先匯入的管理，也能接手', async ({ page }) => {
+  await page.goto('/#/settings')
+  const section = page.getByRole('region', { name: '內容包', exact: true })
+  const dialog = page.getByRole('dialog')
+  const path = '儀式/共用/共用儀式.md'
+  const importPack = async (id: string, title: string, text: string) => {
+    rmSync(source, { recursive: true, force: true })
+    write(source + 'lunaria-pack.json', JSON.stringify({ schema: 1, id, title }))
+    write(source + path, ritual('example-shared', '共用儀式', text))
+    await section.getByRole('button', { name: '匯入內容包' }).click()
+    await expect(dialog).toContainText(`匯入「${title}」`)
+  }
+  await importPack('first', '先匯入', '甲的說明')
+  await dialog.getByRole('button', { name: '匯入', exact: true }).click()
+  await expect(section).toContainText('已匯入「先匯入」')
+
+  await importPack('later', '後匯入', '乙的說明')
+  const owned = dialog.getByRole('region', { name: '由其他內容包管理' })
+  await expect(owned).toContainText('由「先匯入」管理，內容不同')
+  await owned.getByLabel('改由這包管理').check()
+  await dialog.getByRole('button', { name: '匯入', exact: true }).click()
+  await expect(section).toContainText('已匯入「後匯入」')
+  expect(readFileSync(vault + path, 'utf8')).toContain('乙的說明')
+})

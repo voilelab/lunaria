@@ -13,7 +13,7 @@ import (
 // place 是一篇筆記引用圖片時，圖片在 Vault 內應有的位置。
 type place struct {
 	path    string
-	isUnset bool // 筆記已被刪除，不需要這張圖
+	isUnset bool // 筆記不會匯入，不需要這張圖
 }
 
 // locate 依筆記在 Vault 的位置換算圖片位置。使用者搬過整個牌組時，新圖才會放對地方。
@@ -25,7 +25,7 @@ func locate(notes []note, changes []Change) map[string][]place {
 		at := lunavault.Images(c.Path, n.data)
 		for k, name := range n.images {
 			if name != "" && at[k] != "" {
-				out[name] = append(out[name], place{at[k], c.Action == ActionDeleted})
+				out[name] = append(out[name], place{at[k], c.Action == ActionDeleted || c.Action == ActionOwned})
 			}
 		}
 	}
@@ -38,7 +38,7 @@ func hasImage(v *lunavault.Vault, p string) bool {
 }
 
 // compareImage 與 compare 規則相同，但以路徑對應、以版本代替 base。
-func compareImage(v *lunavault.Vault, in *Installed, img image, places []place) (Change, error) {
+func compareImage(v *lunavault.Vault, in *Installed, o others, img image, places []place) (Change, error) {
 	ref := lunavault.Ref{Kind: KindImage, ID: img.path}
 	item, isTracked := in.find(ref)
 	c := Change{Ref: ref, Title: path.Base(img.path), Path: img.path, data: img.data, isTracked: isTracked}
@@ -58,13 +58,18 @@ func compareImage(v *lunavault.Vault, in *Installed, img image, places []place) 
 
 	_, _, mine, err := v.Image(c.Path)
 	theirs := safefs.VersionOf(img.data)
+	owner := o.owner(ref, c.Path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
+		if owner != nil {
+			c.setOwned(owner, false)
+			return c, nil
+		}
 		c.Action = ActionAdd
 		if isTracked {
 			c.Action = ActionDeleted
 		} else if len(places) > 0 && !slices.ContainsFunc(places, func(p place) bool { return !p.isUnset }) {
-			c.Action, c.Reason = ActionDeleted, "使用它的筆記已刪除"
+			c.Action, c.Reason = ActionDeleted, "沒有匯入使用它的筆記"
 		}
 		return c, nil
 	case errors.Is(err, safefs.ErrPath):
@@ -75,6 +80,8 @@ func compareImage(v *lunavault.Vault, in *Installed, img image, places []place) 
 	}
 	c.version = mine
 	switch {
+	case owner != nil:
+		c.setOwned(owner, mine == theirs)
 	case mine == theirs:
 		c.Action = ActionSame
 	case isTracked && mine == item.Version:
@@ -88,7 +95,7 @@ func compareImage(v *lunavault.Vault, in *Installed, img image, places []place) 
 }
 
 // imageRemovals 處理來源已移除的圖片。沒換過也沒有筆記引用才移除。
-func imageRemovals(v *lunavault.Vault, in *Installed, inSource map[lunavault.Ref]bool, changes []Change) ([]Change, error) {
+func imageRemovals(v *lunavault.Vault, in *Installed, o others, inSource map[lunavault.Ref]bool, changes []Change) ([]Change, error) {
 	var out []Change
 	var users map[string]string
 	for _, item := range in.Items {
@@ -115,6 +122,8 @@ func imageRemovals(v *lunavault.Vault, in *Installed, inSource map[lunavault.Ref
 		switch {
 		case mine != item.Version:
 			c.Reason = "你換過，會保留"
+		case o.user(item.Ref, item.Path) != nil:
+			c.Reason = alsoIn(o.user(item.Ref, item.Path))
 		case isUsed:
 			c.Reason = usedBy(title)
 		default:

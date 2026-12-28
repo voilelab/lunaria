@@ -21,6 +21,7 @@ const (
 	ActionDeleted  Action = "deleted"  // 使用者刪除過，預設不加回來
 	ActionRemove   Action = "remove"   // 來源已移除，移到 .trash
 	ActionDetach   Action = "detach"   // 來源已移除但仍保留，不再追蹤
+	ActionOwned    Action = "owned"    // 由其他內容包管理，預設不處理
 	ActionBlocked  Action = "blocked"  // Vault 的檔案有問題，不處理
 )
 
@@ -34,6 +35,7 @@ type Change struct {
 	Hunks  []Hunk `json:"hunks"` // 只有衝突時提供
 
 	isTracked bool
+	isSame    bool              // 由其他內容包管理時，內容是否相同
 	version   lunavault.Version // 預覽時 Vault 的版本
 	path      string            // 新增時的位置
 	data      []byte            // 來源內容
@@ -51,6 +53,7 @@ type Plan struct {
 	Ignored     []string      `json:"ignored"`
 
 	installed *Installed
+	others    others
 }
 
 // NewPlan 比較上次匯入、來源與 Vault 三份內容。
@@ -72,11 +75,14 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 		p.IsInstalled, p.OldVersion = true, in.Version
 	}
 	p.installed = in
+	if p.others, err = loadOthers(v, s.ID); err != nil {
+		return nil, err
+	}
 
 	inSource := map[lunavault.Ref]bool{}
 	for _, n := range s.notes {
 		inSource[n.Ref] = true
-		c, err := compare(v, in, s.ID, n)
+		c, err := compare(v, in, p.others, s.ID, n)
 		if err != nil {
 			return nil, err
 		}
@@ -86,7 +92,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 	placed := locate(s.notes, p.Changes)
 	var images []Change
 	for _, i := range s.images {
-		c, err := compareImage(v, in, i, placed[i.path])
+		c, err := compareImage(v, in, p.others, i, placed[i.path])
 		if err != nil {
 			return nil, err
 		}
@@ -98,14 +104,14 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 			p.NoImages = append(p.NoImages, name)
 		}
 	}
-	removed, err := removals(v, in, s.ID, inSource)
+	removed, err := removals(v, in, p.others, s.ID, inSource)
 	if err != nil {
 		return nil, err
 	}
 	p.Changes = append(p.Changes, removed...)
 	p.Changes = append(p.Changes, images...)
 	// 圖片最後移除，引用它的筆記要先更新
-	unused, err := imageRemovals(v, in, inSource, p.Changes)
+	unused, err := imageRemovals(v, in, p.others, inSource, p.Changes)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +129,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 }
 
 // compare 決定來源中一個物件的處理，符合第一個條件就停。
-func compare(v *lunavault.Vault, in *Installed, id string, n note) (Change, error) {
+func compare(v *lunavault.Vault, in *Installed, o others, id string, n note) (Change, error) {
 	c := Change{Ref: n.Ref, Title: n.Title, Path: n.Path, path: n.Path, data: n.data, isTracked: in.has(n.Ref)}
 	var m lunavault.Meta
 	var mine []byte
@@ -131,7 +137,12 @@ func compare(v *lunavault.Vault, in *Installed, id string, n note) (Change, erro
 	if err == nil {
 		m, mine, err = v.Raw(n.Ref)
 	}
+	owner := o.owner(n.Ref, "")
 	if errors.Is(err, lunavault.ErrNotFound) {
+		if owner != nil {
+			c.setOwned(owner, false)
+			return c, nil
+		}
 		c.Action = ActionAdd
 		if c.isTracked {
 			c.Action = ActionDeleted
@@ -146,6 +157,10 @@ func compare(v *lunavault.Vault, in *Installed, id string, n note) (Change, erro
 		return c, err
 	}
 	c.Path, c.version = m.Path, m.Version
+	if owner != nil {
+		c.setOwned(owner, bytes.Equal(mine, n.data))
+		return c, nil
+	}
 	if bytes.Equal(mine, n.data) {
 		c.Action = ActionSame
 		return c, nil

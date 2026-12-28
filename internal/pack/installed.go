@@ -29,7 +29,8 @@ type Item struct {
 // Installed 是 Vault 內的匯入紀錄。
 type Installed struct {
 	Manifest
-	Items []Item `json:"items"`
+	Items  []Item `json:"items"`
+	Shared []Item `json:"shared,omitempty"` // 也有、但由其他內容包管理的物件
 }
 
 func (in *Installed) has(ref lunavault.Ref) bool {
@@ -44,13 +45,17 @@ func (in *Installed) find(ref lunavault.Ref) (Item, bool) {
 }
 
 func (in *Installed) drop(ref lunavault.Ref) {
-	in.Items = slices.DeleteFunc(in.Items, func(i Item) bool { return i.Ref == ref })
+	is := func(i Item) bool { return i.Ref == ref }
+	in.Items = slices.DeleteFunc(in.Items, is)
+	in.Shared = slices.DeleteFunc(in.Shared, is)
 }
 
 func (in *Installed) save(v *lunavault.Vault) error {
-	slices.SortFunc(in.Items, func(a, b Item) int {
+	byRef := func(a, b Item) int {
 		return strings.Compare(string(a.Kind)+"/"+a.ID, string(b.Kind)+"/"+b.ID)
-	})
+	}
+	slices.SortFunc(in.Items, byRef)
+	slices.SortFunc(in.Shared, byRef)
 	data, err := json.MarshalIndent(in, "", "  ")
 	if err != nil {
 		return err
