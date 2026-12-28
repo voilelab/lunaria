@@ -1,20 +1,23 @@
-import { createApp } from 'vue'
+import { createApp, reactive } from 'vue'
 import { errorText } from './api'
 import App from './App.vue'
+import LoadingView from './views/LoadingView.vue'
 import { router } from './router'
 import { start } from './store'
 import './styles/base.css'
 
 async function main() {
   if (import.meta.env.MODE === 'web') {
-    const root = document.querySelector('#app')!
-    const show = (message: string) => { root.textContent = message }
+    const status = reactive({ message: '', progress: undefined as number | undefined, isError: false })
+    const loading = createApp(LoadingView, { status })
+    loading.mount('#app')
     try {
-      await (await import('./web/start')).startWeb(show)
+      await (await import('./web/start')).startWeb((message, progress) => Object.assign(status, { message, progress }))
     } catch (error) {
-      show(`無法啟動：${errorText(error)}`)
+      Object.assign(status, { message: `無法啟動：${errorText(error)}`, progress: undefined, isError: true })
       return
     }
+    loading.unmount()
   }
   createApp(App).use(router).mount('#app')
   void start()

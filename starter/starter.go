@@ -16,9 +16,11 @@ import (
 // FolderName 是新 Vault 的資料夾名稱。
 const FolderName = "Lunaria-Vault"
 
-// 檔名不能含「・」「（）」等 go:embed 不接受的字元。
+// 牌圖另外處理，見 addImages。檔名不能含「・」「（）」等 go:embed 不接受的字元。
 //
-//go:embed Lunaria-Vault
+//go:embed Lunaria-Vault/*.md Lunaria-Vault/儀式 Lunaria-Vault/動畫 Lunaria-Vault/日誌 Lunaria-Vault/牌陣
+//go:embed Lunaria-Vault/範本 Lunaria-Vault/設定 Lunaria-Vault/選牌規則
+//go:embed Lunaria-Vault/牌組/*/*.md Lunaria-Vault/牌組/*/*/*.md
 var files embed.FS
 
 // Motions 回傳內建的講解動畫。
@@ -52,6 +54,9 @@ func Create(parent string) (_ string, err error) {
 		}
 	}()
 	if err := os.CopyFS(tmp, vault); err != nil {
+		return "", err
+	}
+	if err := addImages(tmp); err != nil {
 		return "", err
 	}
 	if err := os.Chmod(tmp, 0o755); err != nil {

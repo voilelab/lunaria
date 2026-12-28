@@ -1,7 +1,7 @@
 // 在瀏覽器中執行 Go 後端，取代 Wails。
 import { objectNames, setTransport } from '@wailsio/runtime'
 import { errorText, setWebHost } from '../api'
-import { addFolder, flush, lastVault, load, putTemp } from './files'
+import { addFolder, downloadImages, flush, lastVault, load, putTemp } from './files'
 import * as disk from './folders'
 import { createImages } from './images'
 import '../../web-build/wasm_exec.js'
@@ -9,6 +9,7 @@ import wasmUrl from '../../web-build/lunaria.wasm?url'
 
 interface GoRuntime { importObject: WebAssembly.Imports; run(instance: WebAssembly.Instance): Promise<void> }
 declare const Go: new () => GoRuntime
+declare const WASM_SIZE: number // 解壓後的大小，由 vite.config.ts 填入
 
 interface Host {
   call?: (id: number, args: string, resolve: (json: string) => void, reject: (message: string) => void) => void
@@ -64,18 +65,29 @@ function pickImages(done: (paths: string[]) => void) {
   input.click()
 }
 
+/** 邊下載邊編譯。 */
+async function compile(imports: WebAssembly.Imports, onProgress: (ratio: number) => void) {
+  const response = await fetch(wasmUrl).catch(() => { throw new Error('無法下載程式，請檢查網路連線') })
+  if (!response.ok || !response.body) throw new Error(`無法下載程式（${response.status}）`)
+  let received = 0
+  const body = response.body.pipeThrough(new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+    transform(chunk, controller) {
+      received += chunk.length
+      onProgress(received / WASM_SIZE)
+      controller.enqueue(chunk)
+    },
+  }))
+  return WebAssembly.instantiateStreaming(new Response(body, { headers: { 'Content-Type': 'application/wasm' } }), imports)
+}
+
 /** 載入資料並啟動後端，完成後才能呼叫 API。 */
-export async function startWeb(show: (message: string) => void) {
+export async function startWeb(show: (message: string, progress?: number) => void) {
   show('載入中…')
   await lock(() => show('Lunaria 已在另一個分頁開啟，關閉後會在這裡繼續。'))
-  show('載入中…（第一次需要下載牌圖）')
+  show('載入中…', 0)
   void navigator.storage?.persist?.().catch(() => {}) // 請瀏覽器不要自動清除
-  await load()
-
   const go = new Go()
-  const response = await fetch(wasmUrl)
-  if (!response.ok) throw new Error(`無法下載程式（${response.status}）`)
-  const { instance } = await WebAssembly.instantiate(await response.arrayBuffer(), go.importObject)
+  const [{ instance }] = await Promise.all([compile(go.importObject, (ratio) => show('載入中…', ratio)), load()])
   const host = {} as Host
   await new Promise<void>((ready, reject) => {
     Object.assign(host, {
@@ -87,6 +99,7 @@ export async function startWeb(show: (message: string) => void) {
     go.run(instance).then(() => reject(new Error('程式意外結束')), reject)
   })
   await flush()
+  void downloadImages()
 
   const last = lastVault()
   setWebHost({
