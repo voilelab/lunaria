@@ -94,3 +94,17 @@ test('載入時顯示進度，失敗時可以重試', async ({ page }) => {
   await page.getByRole('button', { name: '重新載入' }).click()
   await expect(page.getByText('觀測書桌')).toBeVisible()
 })
+
+test('可以安裝成 App', async ({ page }) => {
+  await page.goto('/')
+  const client = await page.context().newCDPSession(page)
+  const { url, errors } = await client.send('Page.getAppManifest')
+  expect(url).toContain('manifest.webmanifest')
+  expect(errors).toEqual([])
+  const { icons } = await (await page.request.get(url)).json() as { icons: { src: string }[] }
+  for (const { src } of icons) {
+    expect((await page.request.get(new URL(src, url).href)).headers()['content-type']).toBe('image/png')
+  }
+  const { installabilityErrors } = await client.send('Page.getInstallabilityErrors')
+  expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([])
+})
