@@ -24,6 +24,7 @@ const groups = computed(() => [
   { title: '移除', note: '來源已移除，會移到 .trash', items: pick(Action.ActionRemove) },
   { title: '不再追蹤', note: '來源已移除', items: pick(Action.ActionDetach) },
   { title: '無法處理', note: '', items: pick(Action.ActionBlocked) },
+  { title: '由其他內容包管理', note: '不會動到。勾選後改用這裡的版本，內容不同時原檔移到 .trash', items: pick(Action.ActionOwned) },
   // 更新時內容相同的項目不必列出
   { title: '已經在 Vault 裡', note: '內容相同，檔案不動，之後可跟著更新', items: plan.value?.isInstalled ? [] : pick(Action.ActionSame) },
   { title: '不會動到', note: '', items: pick(Action.ActionKeep, Action.ActionDeleted) },

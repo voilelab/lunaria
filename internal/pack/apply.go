@@ -16,15 +16,22 @@ type Skipped struct {
 	Reason string `json:"reason"`
 }
 
-// Apply 套用預覽。take 列出要採用來源版本的衝突，以及要還原的已刪除物件。
+// Apply 套用預覽。take 列出要採用來源版本的衝突、要還原的已刪除物件，
+// 以及要從其他內容包接手的物件。
 // 每個檔案先寫 Vault 再寫紀錄，中斷後重新匯入即可接續。
 func (p *Plan) Apply(v *lunavault.Vault, take []lunavault.Ref) ([]Skipped, error) {
 	next := &Installed{Manifest: p.Pack, Items: slices.Clone(p.installed.Items)}
+	for _, i := range p.installed.Shared { // 來源已移除的不再記
+		if slices.ContainsFunc(p.Changes, func(c Change) bool { return c.Ref == i.Ref }) {
+			next.Shared = append(next.Shared, i)
+		}
+	}
 	skipped := []Skipped{}
 	if err := v.Rescan(); err != nil {
 		return nil, err
 	}
 	var failed error
+	var taken []Change // 從其他內容包接手的
 	for _, c := range p.Changes {
 		if c.Kind == KindImage && c.Action == ActionRemove && len(skipped) > 0 {
 			continue // 沒套用的筆記可能還在用，下次再移除
@@ -38,11 +45,17 @@ func (p *Plan) Apply(v *lunavault.Vault, take []lunavault.Ref) ([]Skipped, error
 			failed = err
 			break
 		}
+		if c.Action == ActionOwned && next.has(c.Ref) {
+			taken = append(taken, c)
+		}
 	}
 	if failed != nil { // 沒有全部完成，不標成新版本
 		next.Version = p.OldVersion
 	}
-	return skipped, errors.Join(failed, next.save(v))
+	if err := next.save(v); err != nil {
+		return skipped, errors.Join(failed, err)
+	}
+	return skipped, errors.Join(failed, p.others.release(v, taken))
 }
 
 func isStale(err error) bool {
@@ -55,6 +68,11 @@ func isStale(err error) bool {
 }
 
 func (c Change) apply(v *lunavault.Vault, in *Installed, isTaken bool) error {
+	if c.Action == ActionOwned && !isTaken {
+		in.drop(c.Ref)
+		in.Shared = append(in.Shared, c.item())
+		return nil
+	}
 	if c.Kind == KindImage {
 		return c.applyImage(v, in, isTaken)
 	}
@@ -75,6 +93,13 @@ func (c Change) apply(v *lunavault.Vault, in *Installed, isTaken bool) error {
 		if isTaken {
 			_, err = v.ReplaceRaw(c.Ref, c.version, c.data, true)
 		}
+	case ActionOwned:
+		switch {
+		case c.version == "":
+			_, err = v.AddRaw(c.path, c.Ref, c.data)
+		case !c.isSame:
+			_, err = v.ReplaceRaw(c.Ref, c.version, c.data, true)
+		}
 	case ActionRemove:
 		err = v.TrashVersion(c.Ref, c.version)
 	}
@@ -89,7 +114,7 @@ func (c Change) apply(v *lunavault.Vault, in *Installed, isTaken bool) error {
 		return err
 	}
 	in.drop(c.Ref)
-	in.Items = append(in.Items, Item{Ref: c.Ref, Title: c.Title})
+	in.Items = append(in.Items, c.item())
 	return nil
 }
 
@@ -111,6 +136,13 @@ func (c Change) applyImage(v *lunavault.Vault, in *Installed, isTaken bool) erro
 		if isTaken {
 			err = v.ReplaceImage(c.Path, c.version, c.data, true)
 		}
+	case ActionOwned:
+		switch {
+		case c.version == "":
+			err = v.AddImage(c.Path, c.data)
+		case !c.isSame:
+			err = v.ReplaceImage(c.Path, c.version, c.data, true)
+		}
 	case ActionRemove:
 		err = v.TrashImage(c.Path, c.version)
 	}
@@ -119,7 +151,15 @@ func (c Change) applyImage(v *lunavault.Vault, in *Installed, isTaken bool) erro
 	}
 	in.drop(c.Ref)
 	if c.data != nil {
-		in.Items = append(in.Items, Item{c.Ref, c.Title, c.Path, safefs.VersionOf(c.data)})
+		in.Items = append(in.Items, c.item())
 	}
 	return nil
+}
+
+// item 是套用後的紀錄。
+func (c Change) item() Item {
+	if c.Kind != KindImage {
+		return Item{Ref: c.Ref, Title: c.Title}
+	}
+	return Item{c.Ref, c.Title, c.Path, safefs.VersionOf(c.data)}
 }
