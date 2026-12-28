@@ -22,13 +22,13 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked
   <component :is="g.isFolded ? 'details' : 'div'" v-for="g in groups" :key="g.name">
     <summary v-if="g.isFolded">{{ g.name }} {{ g.items.length }} 個</summary>
     <label v-if="g.isFolded && g.restorable.length" class="all"><input type="checkbox" :checked="isAll(g.restorable)" @change="g.restorable.forEach((c) => emit('choose', c, checked($event)))" />還原全部{{ g.name }}</label>
-    <label v-if="g.isFolded && g.ownable.length" class="all"><input type="checkbox" :checked="isAll(g.ownable)" @change="g.ownable.forEach((c) => emit('choose', c, checked($event)))" />全部{{ g.name }}改由這個內容包管理</label>
+    <label v-if="g.isFolded && g.ownable.length" class="all"><input type="checkbox" :checked="isAll(g.ownable)" @change="g.ownable.forEach((c) => emit('choose', c, checked($event)))" />全部{{ g.name }}改由這包管理</label>
     <ul>
       <li v-for="c in g.items" :key="key(c)">
         <strong>{{ c.title }}<small>{{ g.name }}</small></strong>
         <span v-if="c.action === Action.ActionKeep" class="muted">只有你改過，保留你的版本</span>
         <label v-else-if="c.action === Action.ActionDeleted"><input type="checkbox" :checked="taken.has(key(c))" @change="emit('choose', c, checked($event))" />{{ c.reason ? `${c.reason}，仍要加入` : '你刪除過，還原它' }}</label>
-        <label v-else-if="c.action === Action.ActionOwned"><input type="checkbox" :checked="taken.has(key(c))" @change="emit('choose', c, checked($event))" />{{ c.reason }}，改由這個內容包管理</label>
+        <span v-else-if="c.action === Action.ActionOwned" class="owned"><span class="muted">{{ c.reason }}</span><label><input type="checkbox" :checked="taken.has(key(c))" @change="emit('choose', c, checked($event))" />改由這包管理</label></span>
         <span v-else-if="c.reason" class="muted">{{ c.reason }}</span>
       </li>
     </ul>
@@ -44,6 +44,7 @@ summary { cursor: pointer; }
 details ul { padding-left: 16px; }
 small { display: inline; margin-left: 10px; font-family: system-ui, sans-serif; font-weight: normal; letter-spacing: 0; color: #5f6269; }
 label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.owned { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .all { padding: 0 0 9px 16px; }
 input { padding: 0; accent-color: var(--ink); }
 </style>

@@ -126,7 +126,7 @@ test('兩個內容包有相同內容時，由先匯入的管理，也能接手',
   await importPack('later', '後匯入', '乙的說明')
   const owned = dialog.getByRole('region', { name: '由其他內容包管理' })
   await expect(owned).toContainText('由「先匯入」管理，內容不同')
-  await owned.getByLabel('改由這個內容包管理').check()
+  await owned.getByLabel('改由這包管理').check()
   await dialog.getByRole('button', { name: '匯入', exact: true }).click()
   await expect(section).toContainText('已匯入「後匯入」')
   expect(readFileSync(vault + path, 'utf8')).toContain('乙的說明')
