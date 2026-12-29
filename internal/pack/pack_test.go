@@ -99,7 +99,7 @@ func (e *env) plan() *Plan {
 
 func (e *env) apply(p *Plan, take ...lunavault.Ref) {
 	e.t.Helper()
-	if skipped, err := p.Apply(e.v, take); err != nil || len(skipped) > 0 {
+	if skipped, err := p.Apply(e.v, take, nil); err != nil || len(skipped) > 0 {
 		e.t.Fatalf("套用：%v %+v", err, skipped)
 	}
 }
@@ -288,7 +288,7 @@ func TestChangedAfterPreview(t *testing.T) {
 	e.write(e.src, rulePath, rule("sun"))
 	p := e.plan()
 	e.write(e.vault, ritualPath, ritual("剛改的"))
-	skipped, err := p.Apply(e.v, nil)
+	skipped, err := p.Apply(e.v, nil, nil)
 	if err != nil || len(skipped) != 1 || skipped[0].Path != ritualPath {
 		t.Fatalf("%+v %v", skipped, err)
 	}

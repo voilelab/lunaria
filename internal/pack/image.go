@@ -98,6 +98,7 @@ func compareImage(v *lunavault.Vault, in *Installed, o others, img image, places
 func imageRemovals(v *lunavault.Vault, in *Installed, o others, inSource map[lunavault.Ref]bool, changes []Change) ([]Change, error) {
 	var out []Change
 	var users map[string]string
+	var links map[string][]lunavault.Ref
 	for _, item := range in.Items {
 		if item.Kind != KindImage || inSource[item.Ref] {
 			continue
@@ -116,6 +117,9 @@ func imageRemovals(v *lunavault.Vault, in *Installed, o others, inSource map[lun
 			if users, err = imageUsers(v, changes); err != nil {
 				return nil, err
 			}
+			if links, err = imageLosers(v, changes); err != nil {
+				return nil, err
+			}
 		}
 		c.version = mine
 		title, isUsed := users[item.Path]
@@ -127,7 +131,7 @@ func imageRemovals(v *lunavault.Vault, in *Installed, o others, inSource map[lun
 		case isUsed:
 			c.Reason = usedBy(title)
 		default:
-			c.Action = ActionRemove
+			c.Action, c.Links = ActionRemove, links[item.Path]
 		}
 		out = append(out, c)
 	}

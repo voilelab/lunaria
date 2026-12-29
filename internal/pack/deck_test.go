@@ -187,7 +187,7 @@ func TestReplacedImageIsRemoved(t *testing.T) {
 
 	// 卡牌沒套用時還在用舊圖
 	e.write(e.vault, cardPath, card("fool", "00-愚者.png", "剛改的"))
-	if skipped, err := p.Apply(e.v, nil); err != nil || len(skipped) != 1 {
+	if skipped, err := p.Apply(e.v, nil, nil); err != nil || len(skipped) != 1 {
 		t.Fatalf("%+v %v", skipped, err)
 	}
 	e.want(imagePath, png("一"))

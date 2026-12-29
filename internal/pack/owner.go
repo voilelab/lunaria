@@ -30,21 +30,18 @@ func (i Item) isFor(ref lunavault.Ref, p string) bool {
 
 // owner 回傳管理某物件的其他內容包，沒有時為 nil。
 func (o others) owner(ref lunavault.Ref, p string) *Installed {
-	for _, in := range o {
-		if slices.ContainsFunc(in.Items, func(i Item) bool { return i.isFor(ref, p) }) {
+	for _, in := range o { // 停止追蹤的不再占用
+		if !in.IsPaused && slices.ContainsFunc(in.Items, func(i Item) bool { return i.isFor(ref, p) }) {
 			return in
 		}
 	}
 	return nil
 }
 
-// user 回傳也含有某物件的其他內容包，不論由誰管理。
+// user 回傳也含有某物件的其他內容包，不論由誰管理或是否停止追蹤。
 func (o others) user(ref lunavault.Ref, p string) *Installed {
-	if in := o.owner(ref, p); in != nil {
-		return in
-	}
 	for _, in := range o {
-		if slices.ContainsFunc(in.Shared, func(i Item) bool { return i.isFor(ref, p) }) {
+		if slices.ContainsFunc(slices.Concat(in.Items, in.Shared), func(i Item) bool { return i.isFor(ref, p) }) {
 			return in
 		}
 	}

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import { store } from '../store'
 import AppLogo from './AppLogo.vue'
 import ModalDialog from './ModalDialog.vue'
 
@@ -21,6 +22,7 @@ const others = links.filter((link) => !isMain(link))
 const route = useRoute()
 const isOther = computed(() => others.some(({ to }) => route.path.startsWith(to)))
 const showsMore = ref(false)
+const hasUpdate = (to: string) => to === '/settings' && store.packUpdates.length > 0
 </script>
 
 <template>
@@ -32,7 +34,7 @@ const showsMore = ref(false)
         <hr v-else-if="i" />
         <RouterLink v-for="link in group.links" :key="link.to" v-slot="{ href, navigate, isActive, isExactActive }" :to="link.to" custom>
           <a :href="href" :aria-current="(link.to === '/' ? isExactActive : isActive) ? 'page' : undefined" @click="navigate">
-            <AppIcon :name="link.icon" />{{ link.label }}
+            <AppIcon :name="link.icon" />{{ link.label }}<i v-if="hasUpdate(link.to)" class="dot" role="img" aria-label="有更新" />
           </a>
         </RouterLink>
       </template>
@@ -42,11 +44,11 @@ const showsMore = ref(false)
     <RouterLink v-for="link in tabs" :key="link.to" v-slot="{ href, navigate, isActive, isExactActive }" :to="link.to" custom>
       <a :href="href" :aria-current="(link.to === '/' ? isExactActive : isActive) ? 'page' : undefined" @click="navigate"><AppIcon :name="link.icon" />{{ link.label }}</a>
     </RouterLink>
-    <button type="button" aria-haspopup="dialog" :class="{ current: isOther }" @click="showsMore = true"><AppIcon class="dots" name="more" />更多</button>
+    <button type="button" aria-haspopup="dialog" :class="{ current: isOther }" @click="showsMore = true"><AppIcon class="dots" name="more" />更多<i v-if="hasUpdate('/settings')" class="dot" role="img" aria-label="有更新" /></button>
   </nav>
   <ModalDialog v-if="showsMore" title="更多" @close="showsMore = false">
     <nav class="others" aria-label="更多">
-      <RouterLink v-for="link in others" :key="link.to" :to="link.to" @click="showsMore = false"><AppIcon :name="link.icon" />{{ link.label }}</RouterLink>
+      <RouterLink v-for="link in others" :key="link.to" :to="link.to" @click="showsMore = false"><AppIcon :name="link.icon" />{{ link.label }}<i v-if="hasUpdate(link.to)" class="dot" role="img" aria-label="有更新" /></RouterLink>
     </nav>
   </ModalDialog>
 </template>
@@ -68,6 +70,7 @@ const showsMore = ref(false)
 .rail a:hover, .others a:hover { background: #ede4d3; }
 .rail a[aria-current], .others a[aria-current] { color: #fff9e9; background: #1c3455; box-shadow: 0 3px 9px #152e4b17; }
 .rail a[aria-current] svg, .others a[aria-current] svg { color: #eac888; }
+.dot { width: 9px; height: 9px; margin-left: auto; background: #b5552f; border-radius: 50%; }
 .bar { display: none; }
 @media (max-width: 1000px) {
   .rail { padding: 22px 12px 22px calc(12px + var(--left)); }
@@ -76,9 +79,10 @@ const showsMore = ref(false)
 @media (max-width: 700px) {
   .rail { display: none; }
   .bar { position: fixed; z-index: 2; inset: auto 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--bar); padding-bottom: var(--bottom); background: #fffcf4; border-top: 1px solid #dacdb7; }
-  .bar a, .bar button { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; color: #5f6269; font-size: 12px; line-height: 1.4; }
+  .bar a, .bar button { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; color: #5f6269; font-size: 12px; line-height: 1.4; }
   .bar [aria-current], .bar .current { color: var(--ink); font-weight: bold; }
   .bar [aria-current] svg, .bar .current svg { color: var(--gold); }
+  .bar .dot { position: absolute; top: 9px; left: calc(50% + 12px); }
   .dots { stroke-width: 3; }
 }
 </style>

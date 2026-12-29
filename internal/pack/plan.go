@@ -34,6 +34,8 @@ type Change struct {
 	Action Action `json:"action"`
 	Reason string `json:"reason"`
 	Hunks  []Hunk `json:"hunks"` // 只有衝突時提供
+	// Links 是取消時互相牽連的物件。新增：全部取消時一併取消；移除：任一個保留時一併保留。
+	Links []lunavault.Ref `json:"links"`
 
 	isTracked bool
 	isSame    bool              // 由其他內容包管理時，內容是否相同
@@ -54,6 +56,7 @@ type Plan struct {
 	NoImages    []string      `json:"noImages"` // 筆記引用、但來源與 Vault 都沒有的圖片
 	Ignored     []string      `json:"ignored"`
 
+	digest    string
 	installed *Installed
 	others    others
 }
@@ -69,7 +72,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 	if err := v.Rescan(); err != nil {
 		return nil, err
 	}
-	p := &Plan{Pack: s.Manifest, Changes: []Change{}, NoImages: []string{}, Ignored: append([]string{}, s.Ignored...)}
+	p := &Plan{Pack: s.Manifest, Changes: []Change{}, NoImages: []string{}, Ignored: append([]string{}, s.Ignored...), digest: s.digest()}
 	in, err := load(v, s.ID)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -97,6 +100,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 		p.Changes = append(p.Changes, c)
 	}
 	leaveDeletedDecks(s.notes, p.Changes)
+	linkAdded(s.notes, p.Changes)
 	placed := locate(s.notes, p.Changes)
 	var images []Change
 	for _, i := range s.images {
@@ -105,6 +109,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 			return nil, err
 		}
 		inSource[c.Ref] = true
+		c.Links = imageLinks(s.notes, p.Changes, i.path)
 		images = append(images, c)
 	}
 	for _, name := range s.absent {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"slices"
 
 	"github.com/voilelab/lunaria/lunavault"
 	"github.com/voilelab/lunaria/util/safefs"
@@ -49,7 +50,7 @@ func (s *Source) Items() []Item {
 
 // Record 產生全部內容都已匯入的紀錄，供建立新 Vault 時一起寫入。
 func (s *Source) Record(write func(name string, data []byte) error) error {
-	in := &Installed{Manifest: s.Manifest, Items: s.Items()}
+	in := &Installed{Manifest: s.Manifest, Items: s.Items(), Handled: s.digest()}
 	return s.record(in, write)
 }
 
@@ -81,6 +82,9 @@ func (s *Source) Adopt(v *lunavault.Vault, revision int, first []Item) error {
 	}
 	in := &Installed{Manifest: s.Manifest}
 	in.Revision = revision
+	if slices.Equal(first, s.Items()) {
+		in.Handled = s.digest()
+	}
 	for _, i := range first {
 		if o.owner(i.Ref, i.Path) != nil {
 			in.Shared = append(in.Shared, i)

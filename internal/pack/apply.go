@@ -17,9 +17,9 @@ type Skipped struct {
 }
 
 // Apply 套用預覽。take 列出要採用來源版本的衝突、要還原的已刪除物件，
-// 以及要從其他內容包接手的物件。
+// 以及要從其他內容包接手的物件。cancel 列出不要套用的新增、更新與移除。
 // 每個檔案先寫 Vault 再寫紀錄，中斷後重新匯入即可接續。
-func (p *Plan) Apply(v *lunavault.Vault, take []lunavault.Ref) ([]Skipped, error) {
+func (p *Plan) Apply(v *lunavault.Vault, take, cancel []lunavault.Ref) ([]Skipped, error) {
 	next := &Installed{Manifest: p.Pack, Items: slices.Clone(p.installed.Items)}
 	for _, i := range p.installed.Shared { // 來源已移除的不再記
 		if slices.ContainsFunc(p.Changes, func(c Change) bool { return c.Ref == i.Ref }) {
@@ -30,13 +30,19 @@ func (p *Plan) Apply(v *lunavault.Vault, take []lunavault.Ref) ([]Skipped, error
 	if err := v.Rescan(); err != nil {
 		return nil, err
 	}
+	canceled := p.canceled(cancel)
 	var failed error
 	var taken []Change // 從其他內容包接手的
 	for _, c := range p.Changes {
 		if c.Kind == KindImage && c.Action == ActionRemove && len(skipped) > 0 {
 			continue // 沒套用的筆記可能還在用，下次再移除
 		}
-		err := c.apply(v, next, slices.Contains(take, c.Ref))
+		var err error
+		if canceled[c.Ref] {
+			err = c.cancel(v, next)
+		} else {
+			err = c.apply(v, next, slices.Contains(take, c.Ref))
+		}
 		if isStale(err) {
 			skipped = append(skipped, Skipped{c.Title, c.Path, err.Error()})
 			continue
@@ -51,6 +57,8 @@ func (p *Plan) Apply(v *lunavault.Vault, take []lunavault.Ref) ([]Skipped, error
 	}
 	if failed != nil { // 沒有全部完成，不標成新版本
 		next.Version = p.OldVersion
+	} else if len(skipped) == 0 {
+		next.Handled = p.digest
 	}
 	if err := next.save(v); err != nil {
 		return skipped, errors.Join(failed, err)
@@ -106,15 +114,20 @@ func (c Change) apply(v *lunavault.Vault, in *Installed, isTaken bool) error {
 	if err != nil {
 		return err
 	}
-	if c.data == nil { // 來源已移除，base 檔留著無妨，追蹤與否只看紀錄
-		in.drop(c.Ref)
-		return nil
-	}
-	if err := v.WriteState(basePath(in.ID, c.Ref), c.data); err != nil {
-		return err
+	return c.track(v, in)
+}
+
+// track 把紀錄更新成來源的版本，不動 Vault 的檔案。
+func (c Change) track(v *lunavault.Vault, in *Installed) error {
+	if c.data != nil {
+		if err := v.WriteState(basePath(in.ID, c.Ref), c.data); err != nil {
+			return err
+		}
 	}
 	in.drop(c.Ref)
-	in.Items = append(in.Items, c.item())
+	if c.data != nil || c.image != nil { // 來源已移除的不再追蹤，base 檔留著無妨
+		in.Items = append(in.Items, c.item())
+	}
 	return nil
 }
 
@@ -163,11 +176,7 @@ func (c Change) applyImage(v *lunavault.Vault, in *Installed, isTaken bool) erro
 	if err != nil {
 		return err
 	}
-	in.drop(c.Ref)
-	if c.image != nil {
-		in.Items = append(in.Items, c.item())
-	}
-	return nil
+	return c.track(v, in)
 }
 
 // item 是套用後的紀錄。

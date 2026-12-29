@@ -102,7 +102,7 @@ func removals(v *lunavault.Vault, in *Installed, o others, id string, inSource m
 			c.Action, c.Reason = ActionDetach, fmt.Sprintf("牌組「%s」會保留", title)
 		}
 	}
-	return out, nil
+	return out, linkRemoved(v, out, deckOf)
 }
 
 // usage 找出誰還在使用即將移除的筆記。

@@ -6,10 +6,20 @@ const state = reactive({
   isBusy: false,
   vault: null as State | null,
   error: '',
+  packUpdates: [] as string[], // 有新內容的內容包
   revision: 0, // Vault 內容變動時遞增，讓畫面重新載入
 })
 
 export const store = readonly(state)
+
+let latestCheck = 0
+
+/** 在背景檢查內容包更新，只更新標記，失敗時不打擾。 */
+export async function checkUpdates() {
+  const id = ++latestCheck
+  const found = state.vault?.isOpen ? await Promise.resolve(api.packUpdates()).catch(() => []) : []
+  if (id === latestCheck) state.packUpdates = found ?? []
+}
 
 async function run(action: () => PromiseLike<State>) {
   if (state.isBusy) return
@@ -18,6 +28,7 @@ async function run(action: () => PromiseLike<State>) {
   try {
     state.vault = await action()
     state.revision++
+    void checkUpdates()
   } catch (error) {
     state.error = errorText(error)
     state.vault = await api.state()
