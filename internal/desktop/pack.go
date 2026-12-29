@@ -24,6 +24,7 @@ type PackSummary struct {
 	Missing []pack.Requirement `json:"missing"`
 	// IsBuiltin 表示內容隨 App 提供，不需要來源資料夾。
 	IsBuiltin bool `json:"isBuiltin"`
+	IsPaused  bool `json:"isPaused"` // 已停止追蹤
 }
 
 // PackPreview 是匯入或更新前的預覽。Problems 不為空時沒有 Plan。
@@ -54,7 +55,7 @@ func (s *Service) Packs() ([]PackSummary, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	for _, p := range list {
-		out = append(out, PackSummary{p.ID, p.Title, p.Version, s.packSources[p.ID], pack.Missing(v, p.Requires), p.ID == starter.PackID})
+		out = append(out, PackSummary{p.ID, p.Title, p.Version, s.packSources[p.ID], pack.Missing(v, p.Requires), p.ID == starter.PackID, p.IsPaused})
 	}
 	slices.SortStableFunc(out, func(a, b PackSummary) int { // 預設內容排在最前面
 		return cmp.Compare(b.builtinRank(), a.builtinRank())
@@ -215,17 +216,78 @@ func (s *Service) servePackImage(w http.ResponseWriter, r *http.Request, name st
 	}
 }
 
-// ApplyPack 套用剛才的預覽。take 是要採用來源版本或還原的物件。
-func (s *Service) ApplyPack(take []lunavault.Ref) ([]pack.Skipped, error) {
+// takePending 取出剛才的預覽，每份只能用一次。
+func (s *Service) takePending() (*pendingPack, error) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	p := s.pending
 	if p == nil || p.plan == nil || p.vault != s.vault {
-		s.mu.Unlock()
 		return nil, errors.New("預覽已失效，請重新檢查")
 	}
 	s.pending = nil
-	s.mu.Unlock()
-	skipped, err := p.plan.Apply(p.vault, take)
+	return p, nil
+}
+
+// PackUpdates 在背景檢查更新，回傳有新內容的內容包 ID。
+// 來源不存在或沒有權限時略過，手動檢查時才回報。
+func (s *Service) PackUpdates() ([]string, error) {
+	v, err := s.current()
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	if s.adopt(v) == nil {
+		if src, err := starter.Pack(); err == nil {
+			if ok, _ := pack.HasUpdate(v, src); ok {
+				out = append(out, src.ID)
+			}
+		}
+	}
+	list, _ := pack.List(v)
+	s.mu.RLock()
+	sources := s.packSources // 只會整份換掉，不會就地修改
+	s.mu.RUnlock()
+	for _, in := range list {
+		dir := sources[in.ID]
+		if dir == "" || in.IsPaused || in.ID == starter.PackID {
+			continue
+		}
+		src, err := pack.ReadSource(dir)
+		if err != nil || src.ID != in.ID || len(src.Problems) > 0 {
+			continue
+		}
+		if ok, _ := pack.HasUpdate(v, src); ok {
+			out = append(out, in.ID)
+		}
+	}
+	return out, nil
+}
+
+// DismissPack 略過預覽中的版本，來源再有變動時才提示。
+func (s *Service) DismissPack() error {
+	p, err := s.takePending()
+	if err != nil {
+		return err
+	}
+	return p.plan.Dismiss(p.vault)
+}
+
+// SetPackPaused 停止或重新追蹤內容包，已匯入的檔案不變。
+func (s *Service) SetPackPaused(id string, isPaused bool) error {
+	v, err := s.current()
+	if err != nil {
+		return err
+	}
+	return pack.SetPaused(v, id, isPaused)
+}
+
+// ApplyPack 套用剛才的預覽。take 是要採用來源版本或加回來的物件，cancel 是不要套用的變更。
+func (s *Service) ApplyPack(take, cancel []lunavault.Ref) ([]pack.Skipped, error) {
+	p, err := s.takePending()
+	if err != nil {
+		return nil, err
+	}
+	skipped, err := p.plan.Apply(p.vault, take, cancel)
 	err = errors.Join(err, p.vault.Rescan())
 	if p.dir != "" { // 預設內容沒有來源資料夾
 		err = errors.Join(err, s.rememberPack(p.plan.Pack.ID, p.dir))

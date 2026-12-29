@@ -93,7 +93,10 @@ export const api = {
   choosePack: (id: string) => previewed(Service.ChoosePack(id)),
   checkPack: (id: string) => previewed(Service.CheckPack(id)),
   retryPack: () => previewed(Service.RetryPack()),
-  applyPack: (take: Ref[]) => Service.ApplyPack(take),
+  applyPack: (take: Ref[], cancel: Ref[] = []) => Service.ApplyPack(take, cancel),
+  packUpdates: () => Service.PackUpdates(),
+  dismissPack: () => Service.DismissPack(),
+  setPackPaused: (id: string, isPaused: boolean) => Service.SetPackPaused(id, isPaused),
 }
 
 /** 後端錯誤轉成可顯示的文字。 */

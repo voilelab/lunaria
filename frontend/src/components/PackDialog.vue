@@ -6,12 +6,13 @@ import PackItems from './PackItems.vue'
 import ProblemList from './ProblemList.vue'
 
 const props = defineProps<{ preview: PackPreview }>()
-const emit = defineEmits<{ applied: [skipped: Skipped[]]; retry: []; choose: []; close: [] }>()
+const emit = defineEmits<{ applied: [skipped: Skipped[]]; dismissed: []; retry: []; choose: []; close: [] }>()
 
 const kindNames: Record<string, string> = { [Kind.KindRitual]: '儀式', [Kind.KindRule]: '選牌規則', [Kind.KindSpread]: '牌陣', [Kind.KindDeck]: '牌組', [Kind.KindCard]: '卡牌', image: '圖片' }
 const key = (c: Change) => c.kind + '/' + c.id
 const isImage = (c: Change) => (c.kind as string) === 'image' // 不是筆記，所以不在 Kind 裡
 const taken = reactive(new Set<string>()) // 採用新版或還原的項目
+const canceled = reactive(new Set<string>()) // 使用者取消的新增、更新與移除
 const isBusy = ref(false)
 const error = ref('')
 
@@ -19,9 +20,9 @@ const plan = computed(() => props.preview.plan)
 const pick = (...actions: Action[]) => plan.value?.changes.filter((c) => actions.includes(c.action)) ?? []
 const conflicts = computed(() => pick(Action.ActionConflict))
 const groups = computed(() => [
-  { title: '會更新', note: '你沒有改過', items: pick(Action.ActionUpdate) },
+  { title: '會更新', note: '取消勾選就保留現在的版本', items: pick(Action.ActionUpdate) },
   { title: '新增', note: '', items: pick(Action.ActionAdd) },
-  { title: '移除', note: '來源已移除，會移到 .trash', items: pick(Action.ActionRemove) },
+  { title: '移除', note: '來源已移除，會移到 .trash。取消勾選就留下', items: pick(Action.ActionRemove) },
   { title: '不再追蹤', note: '來源已移除', items: pick(Action.ActionDetach) },
   { title: '無法處理', note: '', items: pick(Action.ActionBlocked) },
   { title: '由其他內容包管理', note: '不會動到。勾選後改用這裡的版本，內容不同時原檔移到 .trash', items: pick(Action.ActionOwned) },
@@ -45,18 +46,55 @@ function choose(c: Change, isTaken: boolean) {
   else taken.delete(key(c))
 }
 
-async function apply() {
+/** 加上受牽連而一併取消的項目。與 cancel.go 的規則一致。 */
+const allCanceled = computed(() => {
+  const out = new Set(canceled)
+  for (let size = -1; size !== out.size;) {
+    size = out.size
+    for (const c of plan.value?.changes ?? []) {
+      const links = (c.links ?? []).map((ref) => out.has(ref.kind + '/' + ref.id))
+      if (c.action === Action.ActionAdd && links.length && links.every(Boolean)) out.add(key(c))
+      if (c.action === Action.ActionRemove && links.some(Boolean)) out.add(key(c))
+    }
+  }
+  return out
+})
+
+/** 取消時記下這一項；勾回時連同讓它被取消的項目一起勾回。 */
+function toggle(c: Change, isOn: boolean) {
+  if (!isOn) return void canceled.add(key(c))
+  const off = new Set(allCanceled.value)
+  const pending = [c]
+  for (let next = pending.pop(); next; next = pending.pop()) {
+    if (!off.delete(key(next))) continue // 看過了
+    canceled.delete(key(next))
+    for (const ref of next.links ?? []) {
+      const linked = plan.value?.changes.find((other) => other.kind === ref.kind && other.id === ref.id)
+      if (linked) pending.push(linked)
+    }
+  }
+}
+
+const refs = (isPicked: (c: Change) => boolean) => plan.value?.changes.filter(isPicked).map(({ kind, id }) => ({ kind, id })) ?? []
+
+async function run(action: () => PromiseLike<void>) {
   if (isBusy.value || !plan.value) return
   isBusy.value = true
   error.value = ''
   try {
-    emit('applied', await api.applyPack(plan.value.changes.filter((c) => taken.has(key(c))).map(({ kind, id }) => ({ kind, id }))))
+    await action()
   } catch (e) {
     error.value = errorText(e)
   } finally {
     isBusy.value = false
   }
 }
+
+const apply = () => run(async () => emit('applied', await api.applyPack(refs((c) => taken.has(key(c))), refs((c) => canceled.has(key(c))))))
+const dismiss = () => run(async () => {
+  await api.dismissPack()
+  emit('dismissed')
+})
 </script>
 
 <template>
@@ -97,7 +135,7 @@ async function apply() {
 
       <section v-for="g in groups" :key="g.title" :aria-label="g.title">
         <h3>{{ g.title }}<small>{{ g.note }}</small></h3>
-        <PackItems :items="g.items" :kind-names="kindNames" :taken="taken" @choose="choose" />
+        <PackItems :items="g.items" :kind-names="kindNames" :taken="taken" :canceled="allCanceled" @choose="choose" @toggle="toggle" />
       </section>
 
       <p v-if="plan.missing?.length" class="warn">Vault 缺少{{ plan.missing.map((m) => `「${m.title || m.id}」`).join('、') }}。仍可匯入，但用到的儀式可能無法開始。</p>
@@ -106,6 +144,7 @@ async function apply() {
       <p v-if="error" role="alert">{{ error }}</p>
       <div class="actions foot">
         <span class="muted">套用前不會寫入任何檔案。</span>
+        <button v-if="plan.isInstalled && plan.hasChanges" type="button" class="plain" :disabled="isBusy" @click="dismiss">略過這一版</button>
         <button type="button" class="primary" :disabled="isBusy" @click="apply">{{ plan.isInstalled ? '套用更新' : '匯入' }}</button>
       </div>
     </template>
@@ -128,4 +167,5 @@ input { padding: 0; accent-color: var(--ink); }
 .warn { padding: 12px 14px; background: #fbeee4; border-radius: 10px; color: #7c3a20; font-size: 15px; }
 .foot { justify-content: flex-end; margin-top: 20px; }
 .foot .muted { flex: 1; }
+@media (max-width: 700px) { .foot { flex-wrap: wrap; } .foot .muted { flex-basis: 100%; } }
 </style>

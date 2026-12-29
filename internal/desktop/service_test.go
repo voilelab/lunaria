@@ -261,13 +261,13 @@ func TestPackSourceIsRemembered(t *testing.T) {
 	if w := get(".pack/規則.md"); w.Code != http.StatusNotFound {
 		t.Fatalf("只提供圖片：%d", w.Code)
 	}
-	if skipped, err := s.ApplyPack(nil); err != nil || len(skipped) > 0 {
+	if skipped, err := s.ApplyPack(nil, nil); err != nil || len(skipped) > 0 {
 		t.Fatalf("%+v %v", skipped, err)
 	}
 	if w := get(".pack/底圖.png"); w.Code != http.StatusNotFound {
 		t.Fatalf("套用後預覽失效：%d", w.Code)
 	}
-	if _, err := s.ApplyPack(nil); err == nil {
+	if _, err := s.ApplyPack(nil, nil); err == nil {
 		t.Fatal("同一份預覽不能套用兩次")
 	}
 
@@ -285,7 +285,7 @@ func TestPackSourceIsRemembered(t *testing.T) {
 	if p, err := again.CheckPack("example"); err != nil || p.Plan != nil || len(p.Problems) != 1 {
 		t.Fatalf("%+v %v", p, err)
 	}
-	if _, err := again.ApplyPack(nil); err == nil {
+	if _, err := again.ApplyPack(nil, nil); err == nil {
 		t.Fatal("有問題的來源不能套用")
 	}
 }
@@ -309,10 +309,62 @@ func TestBuiltinPack(t *testing.T) {
 	if err != nil || !p.Plan.IsInstalled || p.Plan.HasChanges {
 		t.Fatalf("%+v %v", p, err)
 	}
-	if skipped, err := s.ApplyPack([]lunavault.Ref{spread}); err != nil || len(skipped) > 0 {
+	if skipped, err := s.ApplyPack([]lunavault.Ref{spread}, nil); err != nil || len(skipped) > 0 {
 		t.Fatalf("%+v %v", skipped, err)
 	}
 	if _, err := s.vault.Spread("spread-1"); err != nil {
 		t.Fatalf("沒有還原：%v", err)
 	}
+}
+
+func TestPackUpdates(t *testing.T) {
+	src := t.TempDir()
+	write(t, filepath.Join(src, "lunaria-pack.json"), `{"schema":1,"id":"example","title":"範例"}`)
+	rule := func(id, key string) {
+		write(t, filepath.Join(src, id+".md"), "---\nschema: 1\nkind: rule\nid: "+id+"\ntitle: 規則\ninclude_keys: ["+key+"]\n---\n")
+	}
+	rule("a", "fool")
+	s := start(t, Options{ConfigDir: t.TempDir(), VaultPath: newVault(t, "a"), PickFolder: func(string, string, bool) (string, error) { return src, nil }})
+	expect := func(want ...string) {
+		t.Helper()
+		if got, err := s.PackUpdates(); err != nil || !slices.Equal(got, want) {
+			t.Fatalf("得到 %v %v，應為 %v", got, err, want)
+		}
+	}
+	expect()
+	if _, err := s.ChoosePack(""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ApplyPack(nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	expect()
+
+	rule("a", "star")
+	expect("example")
+	if _, err := s.CheckPack("example"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DismissPack(); err != nil {
+		t.Fatal(err)
+	}
+	expect()
+	if p, err := s.CheckPack("example"); err != nil || !p.Plan.HasChanges {
+		t.Fatalf("略過後手動檢查仍要看得到：%+v %v", p, err)
+	}
+
+	rule("b", "sun")
+	expect("example")
+	if err := s.SetPackPaused("example", true); err != nil {
+		t.Fatal(err)
+	}
+	expect()
+	if err := s.SetPackPaused("example", false); err != nil {
+		t.Fatal(err)
+	}
+	expect("example")
+	if err := os.RemoveAll(src); err != nil {
+		t.Fatal(err)
+	}
+	expect() // 來源不見時不打擾
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api, errorText, type PackPreview, type PackSummary, type Skipped } from '../api'
-import { rescan, useLoad } from '../store'
+import { checkUpdates, refresh, rescan, store, useLoad } from '../store'
 import PackDialog from './PackDialog.vue'
 
 defineProps<{ canImport: boolean }>() // 不支援選資料夾的瀏覽器只能更新預設內容
@@ -54,6 +54,29 @@ async function applied(result: Skipped[]) {
   if (plan) message.value = plan.isInstalled ? `已更新「${plan.pack.title}」。` : `已匯入「${plan.pack.title}」。`
   await rescan()
 }
+
+async function dismissed() {
+  const title = preview.value?.title
+  preview.value = undefined
+  message.value = `已略過「${title}」這一版，來源再有變動時才會提示。`
+  await checkUpdates()
+}
+
+async function setPaused(pack: PackSummary, isPaused: boolean) {
+  if (isBusy.value) return
+  isBusy.value = true
+  error.value = message.value = latest.value = ''
+  skipped.value = []
+  try {
+    await api.setPackPaused(pack.id, isPaused)
+    refresh()
+    await checkUpdates()
+  } catch (e) {
+    error.value = errorText(e)
+  } finally {
+    isBusy.value = false
+  }
+}
 </script>
 
 <template>
@@ -72,17 +95,24 @@ async function applied(result: Skipped[]) {
     <article v-for="p in packs" :key="p.id" :aria-label="p.title">
       <div class="row">
         <div class="name"><strong>{{ p.title }}</strong><small>{{ p.isBuiltin ? '隨 Lunaria 提供的儀式、牌組、牌陣與選牌規則，App 更新後可在這裡取得新內容。' : p.source || '這台電腦還沒有指定來源資料夾。已匯入的內容照常使用，指定後就能更新。' }}</small></div>
+        <span v-if="p.isPaused" class="tag">已停止追蹤</span>
+        <span v-else-if="store.packUpdates.includes(p.id)" class="tag new">有更新</span>
         <span v-if="p.version" class="tag">版本 {{ p.version }}</span>
       </div>
       <p v-if="p.missing.length" class="missing">缺少{{ p.missing.map((m) => `「${m.title || m.id}」`).join('、') }}，用到的儀式可能無法開始。</p>
       <p v-if="latest === p.id" class="muted" role="status">{{ p.isBuiltin ? '已是最新。' : '已是最新。來源若是 git repo，先 pull 再檢查。' }}</p>
-      <div class="actions">
-        <button v-if="p.source || p.isBuiltin" type="button" :disabled="isBusy" @click="open(() => api.checkPack(p.id))">檢查更新</button>
+      <div v-if="p.isPaused" class="actions">
+        <button type="button" :disabled="isBusy" @click="setPaused(p, false)">重新追蹤</button>
+        <span class="muted">檔案仍在 Vault 裡，不再檢查更新。</span>
+      </div>
+      <div v-else class="actions">
+        <button v-if="p.source || p.isBuiltin" type="button" :disabled="isBusy" @click="open(() => api.checkPack(p.id))">{{ store.packUpdates.includes(p.id) ? '查看更新' : '檢查更新' }}</button>
         <button v-if="canImport && !p.isBuiltin" type="button" :class="{ plain: p.source }" :disabled="isBusy" @click="open(() => api.choosePack(p.id))">{{ p.source ? '更換來源' : '指定來源資料夾' }}</button>
         <button v-if="latest === p.id" type="button" class="plain" @click="inspect(p)">查看內容</button>
+        <button type="button" class="plain" :disabled="isBusy" @click="setPaused(p, true)">停止追蹤</button>
       </div>
     </article>
-    <PackDialog v-if="preview" :key="preview.source + !!preview.plan" :preview="preview" @applied="applied" @retry="open(api.retryPack)" @choose="open(() => api.choosePack(''))" @close="preview = undefined" />
+    <PackDialog v-if="preview" :key="preview.source + !!preview.plan" :preview="preview" @applied="applied" @dismissed="dismissed" @retry="open(api.retryPack)" @choose="open(() => api.choosePack(''))" @close="preview = undefined" />
   </section>
 </template>
 
@@ -93,6 +123,7 @@ article { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var
 .name { flex: 1; min-width: 0; }
 small { overflow-wrap: anywhere; }
 .done { padding: 10px 14px; background: #e8eef6; border-radius: 9px; font-size: 15px; }
+.new { color: white; background: #b5552f; }
 .missing { color: #7c3a20; font-size: 15px; }
 .skipped { display: grid; gap: 4px; padding: 12px 14px; background: #fbeee4; border-radius: 10px; font-size: 15px; }
 </style>
