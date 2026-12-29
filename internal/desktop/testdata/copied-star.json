@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "kind": "motion",
+  "id": "star",
+  "title": "五芒星",
+  "seconds": 19,
+  "param": "direction",
+  "variants": {
+    "east": {"name": "東", "next": "南", "word": "YHVH", "turn": [78, 97], "enter": [0, 9], "start": "向東移至圓周，面向外側"},
+    "south": {"name": "南", "next": "西", "word": "Adonai", "turn": [78, 97]},
+    "west": {"name": "西", "next": "北", "word": "Eheieh", "turn": [78, 97]},
+    "north": {"name": "北", "next": "東", "word": "AGLA", "turn": [78, 90], "leave": [90, 100], "end": "回到東方閉合光圈，再退回祭壇東側"}
+  },
+  "defaults": {"start": "面向{name}方，準備描繪", "end": "牽引白光往{next}方，可原地轉向"},
+  "captions": [
+    {"at": 0, "text": "{start}"},
+    {"at": 9, "text": "從左下起筆，跟著光點描繪"},
+    {"at": 46, "text": "吸氣，雙手收至耳側"},
+    {"at": 55, "text": "吐氣，左腳向前，雙手指向星心振誦"},
+    {"at": 69, "text": "左腳收回，右手指向星心"},
+    {"at": 78, "text": "{end}"}
+  ],
+  "layers": [
+    {
+      "type": "compass",
+      "x": 453,
+      "y": 133,
+      "facing": "{index}",
+      "turn": "{turn}",
+      "enter": "{enter}",
+      "leave": "{leave}"
+    },
+    {"type": "text", "x": 453, "y": 253, "text": "俯視 · 順時針", "size": 15, "color": "gold"},
+    {
+      "type": "trace",
+      "time": [0, 46],
+      "x": 189,
+      "y": 133,
+      "draw": [9, 43],
+      "color": "blue",
+      "shapes": [[[-57, 65], [0, -72], [57, 65], [-76, -21], [76, -21], [-57, 65]]]
+    },
+    {"type": "text", "time": [0, 46], "x": 189, "y": 253, "text": "面向{name}方 · 藍色五芒星"},
+    {"type": "lunge", "time": [46, 78], "x": 169, "y": 132},
+    {"type": "text", "time": [46, 78], "x": 167, "y": 26, "text": "{word}", "size": 19, "color": "gold"},
+    {"type": "arrow", "time": [78, 100], "x": 175, "y": 138, "turn": "{turn}"},
+    {"type": "text", "time": [78, 100], "x": 175, "y": 222, "text": "{name}  →  {next}", "size": 23}
+  ]
+}

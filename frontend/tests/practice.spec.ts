@@ -154,13 +154,15 @@ test('冥想提示依時間出現，暫停時停住', async ({ page }) => {
   expect(latestEntry('提示測試')).toContain('paused: true')
 })
 
+const builtin = fileURLToPath(new URL('../../starter/motions/', import.meta.url))
+
 test('內建動畫都能播放，自訂動畫寫錯時改用內建版本', async ({ page }) => {
-  const actions = readdirSync(vault + '動畫').map((f) => JSON.parse(readFileSync(`${vault}動畫/${f}`, 'utf8')).id as string)
+  const actions = readdirSync(builtin).map((f) => JSON.parse(readFileSync(builtin + f, 'utf8')).id as string)
   const steps = actions.map((a) => `## ${a}\n\n<!-- lunaria-step {"kind":"text","action":"${a}","direction":"west","point":"solar"} -->\n`).join('\n')
   writeFileSync(vault + '儀式/基本/動畫測試.md', `---\nschema: 1\nkind: ritual\nid: motion-test\ntitle: 動畫測試\n---\n\n# 動畫測試\n\n${steps}`)
   mkdirSync(vault + '動畫', { recursive: true })
   const star = vault + '動畫/五芒星.json'
-  writeFileSync(star, readFileSync(star, 'utf8').replace('"lunge"', '"dance"'))
+  writeFileSync(star, readFileSync(builtin + '五芒星.json', 'utf8').replace('"lunge"', '"dance"'))
   await page.goto('/#/settings')
   await page.getByRole('button', { name: '重新掃描' }).click()
   await page.goto('/#/rituals/motion-test')

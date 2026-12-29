@@ -333,7 +333,7 @@ type MotionSource struct {
 	Problem string `json:"problem"` // Vault 內的版本無法使用的原因
 }
 
-// Motion 讀取講解動畫，優先使用 Vault 內的版本。
+// Motion 讀取講解動畫，優先使用 Vault 內自訂的版本。
 func (s *Service) Motion(id string) (MotionSource, error) {
 	v, err := s.current()
 	if err != nil {
@@ -344,7 +344,7 @@ func (s *Service) Motion(id string) (MotionSource, error) {
 		return MotionSource{}, err
 	}
 	var out MotionSource
-	if found.Custom != nil {
+	if found.Custom != nil && (found.Builtin == nil || !starter.IsCopiedMotion(found.Custom.JSON)) {
 		out.Custom = string(found.Custom.JSON)
 	}
 	if found.Builtin != nil {
