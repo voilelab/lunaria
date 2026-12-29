@@ -1,7 +1,6 @@
 package pack
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"slices"
@@ -66,7 +65,7 @@ func removals(v *lunavault.Vault, in *Installed, o others, id string, inSource m
 			return nil, err
 		}
 		c.Title, c.Path, c.version = m.Title, m.Path, m.Version
-		base, err := readBase(v, id, item.Ref)
+		base, err := in.baseVersion(v, id, item.Ref)
 		if err != nil {
 			return nil, err
 		}
@@ -75,7 +74,7 @@ func removals(v *lunavault.Vault, in *Installed, o others, id string, inSource m
 			return nil, err
 		}
 		switch {
-		case base == nil || !bytes.Equal(base, mine):
+		case base != m.Version:
 			c.Reason = "你改過，會保留"
 		case o.user(item.Ref, "") != nil:
 			c.Reason = alsoIn(o.user(item.Ref, ""))

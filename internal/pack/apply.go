@@ -2,11 +2,11 @@ package pack
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"slices"
 
 	"github.com/voilelab/lunaria/lunavault"
-	"github.com/voilelab/lunaria/util/safefs"
 )
 
 // Skipped 是預覽後檔案又有變動而沒有套用的物件。
@@ -119,6 +119,20 @@ func (c Change) apply(v *lunavault.Vault, in *Installed, isTaken bool) error {
 }
 
 func (c Change) applyImage(v *lunavault.Vault, in *Installed, isTaken bool) error {
+	add := func() error {
+		data, err := c.image.read()
+		if err != nil {
+			return fmt.Errorf("無法讀取圖片 %s：%w", c.Title, err)
+		}
+		return v.AddImage(c.Path, data)
+	}
+	replace := func(backup bool) error {
+		data, err := c.image.read()
+		if err != nil {
+			return fmt.Errorf("無法讀取圖片 %s：%w", c.Title, err)
+		}
+		return v.ReplaceImage(c.Path, c.version, data, backup)
+	}
 	var err error
 	switch c.Action {
 	case ActionBlocked, ActionKeep:
@@ -127,21 +141,21 @@ func (c Change) applyImage(v *lunavault.Vault, in *Installed, isTaken bool) erro
 		if !isTaken {
 			return nil
 		}
-		err = v.AddImage(c.Path, c.data)
+		err = add()
 	case ActionAdd:
-		err = v.AddImage(c.Path, c.data)
+		err = add()
 	case ActionUpdate:
-		err = v.ReplaceImage(c.Path, c.version, c.data, false)
+		err = replace(false)
 	case ActionConflict:
 		if isTaken {
-			err = v.ReplaceImage(c.Path, c.version, c.data, true)
+			err = replace(true)
 		}
 	case ActionOwned:
 		switch {
 		case c.version == "":
-			err = v.AddImage(c.Path, c.data)
+			err = add()
 		case !c.isSame:
-			err = v.ReplaceImage(c.Path, c.version, c.data, true)
+			err = replace(true)
 		}
 	case ActionRemove:
 		err = v.TrashImage(c.Path, c.version)
@@ -150,7 +164,7 @@ func (c Change) applyImage(v *lunavault.Vault, in *Installed, isTaken bool) erro
 		return err
 	}
 	in.drop(c.Ref)
-	if c.data != nil {
+	if c.image != nil {
 		in.Items = append(in.Items, c.item())
 	}
 	return nil
@@ -161,5 +175,5 @@ func (c Change) item() Item {
 	if c.Kind != KindImage {
 		return Item{Ref: c.Ref, Title: c.Title}
 	}
-	return Item{c.Ref, c.Title, c.Path, safefs.VersionOf(c.data)}
+	return Item{c.Ref, c.Title, c.Path, c.image.version}
 }

@@ -1,0 +1,1094 @@
+[
+ {
+  "kind": "ritual",
+  "id": "ritual-2",
+  "title": "冥想放空儀式",
+  "version": "14d96258759e454642bf6d8ca3bc44b3970bd456c00a13617f1b8f32e6b6c673"
+ },
+ {
+  "kind": "ritual",
+  "id": "ritual-1",
+  "title": "塔羅抽牌",
+  "version": "d529c22374802eecaf84477cd40eb76118d33ab18c07a0c456d799e97611fe36"
+ },
+ {
+  "kind": "ritual",
+  "id": "ritual-3",
+  "title": "小五芒星驅逐儀式",
+  "version": "99e24be4053ee11f6ab38a49f9ca35bbe3811232c1d8ef24e820b1c35dea2f11"
+ },
+ {
+  "kind": "ritual",
+  "id": "daily-card",
+  "title": "一日一牌",
+  "version": "3682f0116ace8041487a51d0f8e527ae4e673eba5c33804922242ab0f233bdde"
+ },
+ {
+  "kind": "ritual",
+  "id": "daily-evening",
+  "title": "睡前回顧",
+  "version": "b54564d83579836149cb13bc014a16b552295fd70896b5cb70e465474afe1d73"
+ },
+ {
+  "kind": "deck",
+  "id": "rws",
+  "title": "偉特塔羅",
+  "version": "db9e232fc389996f097f5b9c37f3480750896767a6377e1ed029b54fdd49e2cd"
+ },
+ {
+  "kind": "card",
+  "id": "rws-fool",
+  "title": "愚者",
+  "version": "f49a897e2914cf1a84658580c2ed057865078f5aa9871b856a102bf67eeff878"
+ },
+ {
+  "kind": "card",
+  "id": "rws-magician",
+  "title": "魔術師",
+  "version": "0fa70e9e5272c4b0e4fe65951eb8690568f373e7295fac1f29d5d6640e07506a"
+ },
+ {
+  "kind": "card",
+  "id": "rws-priestess",
+  "title": "女祭司",
+  "version": "1b0ceef7b137599dba8ca0cb3bf2ec960640370c84590f0acb5970d0a04acd79"
+ },
+ {
+  "kind": "card",
+  "id": "rws-empress",
+  "title": "皇后",
+  "version": "7725073ae851b2cfea663da4164db087c0f1201e2b46c2f1aa667226e610827b"
+ },
+ {
+  "kind": "card",
+  "id": "rws-emperor",
+  "title": "皇帝",
+  "version": "b130cbc203f3dbc33c5048befa4db1bb3a9a041c66bfb5c85ada8f21a204d524"
+ },
+ {
+  "kind": "card",
+  "id": "rws-hierophant",
+  "title": "教皇",
+  "version": "89162b712a3e2a76ee1a8f67e18cbe7453aff9def552250beb40a313d4efc48f"
+ },
+ {
+  "kind": "card",
+  "id": "rws-lovers",
+  "title": "戀人",
+  "version": "a884c824b92bce125edaf85a1765a73f5918bb40f13af16d190d93a09ce3c0b2"
+ },
+ {
+  "kind": "card",
+  "id": "rws-chariot",
+  "title": "戰車",
+  "version": "feb93c3e2b82c3cee659c1b31e332eb02abefad73ca033cffaf90211fe520bce"
+ },
+ {
+  "kind": "card",
+  "id": "rws-strength",
+  "title": "力量",
+  "version": "8267a8431b2a6dffd46dffa716f314c41d94b4253b37246d04604a742968ce21"
+ },
+ {
+  "kind": "card",
+  "id": "rws-hermit",
+  "title": "隱者",
+  "version": "702357d65e70e177e2705e96bef4ec5aa888ddaec1036a5edb00161fedf117e8"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wheel",
+  "title": "命運之輪",
+  "version": "ad5176a811089165816e91b0af5d3887b22c48ed9e5800c278b9447fa2eef1b1"
+ },
+ {
+  "kind": "card",
+  "id": "rws-justice",
+  "title": "正義",
+  "version": "082f2d649227d476378a1bae598357766b0eb7ed5c4a20220b2f10ba58627a9a"
+ },
+ {
+  "kind": "card",
+  "id": "rws-hanged",
+  "title": "吊人",
+  "version": "8627e69cfd7bab0f3663f0ead281729cd047f7e74ee6f8d33990e30a4f073a72"
+ },
+ {
+  "kind": "card",
+  "id": "rws-death",
+  "title": "死神",
+  "version": "ba115177418ed5aa78e61ef01e9fbe2cdaec5e75e00d4eb79dbd89a354acb8e8"
+ },
+ {
+  "kind": "card",
+  "id": "rws-temperance",
+  "title": "節制",
+  "version": "e42523dbf1ad2408fd1e41dd849b8a94d61f2164d3075068a365e14fb6af646d"
+ },
+ {
+  "kind": "card",
+  "id": "rws-devil",
+  "title": "惡魔",
+  "version": "70da814a5bd62c7880dcaec31568aea400ab248d88ef3e5edbcf8a320fcfc832"
+ },
+ {
+  "kind": "card",
+  "id": "rws-tower",
+  "title": "高塔",
+  "version": "e953f9596be9a1839f09ae1a9bc6429286477f8379185ce62dbc4f1359e3fe51"
+ },
+ {
+  "kind": "card",
+  "id": "rws-star",
+  "title": "星星",
+  "version": "1aec0051987e49887ced98e77bf4d78a3310947b25c10cad0315482649cc0f24"
+ },
+ {
+  "kind": "card",
+  "id": "rws-moon",
+  "title": "月亮",
+  "version": "b65659c4cb08d76774ccf3d04551251159fa9a42a6a4565ac069c38dea3457f6"
+ },
+ {
+  "kind": "card",
+  "id": "rws-sun",
+  "title": "太陽",
+  "version": "9240d534ebd47879c0a3884fd0160eab738f9f8bfeb75b2d89eeeb1f93fa9f41"
+ },
+ {
+  "kind": "card",
+  "id": "rws-judgement",
+  "title": "審判",
+  "version": "84ab87f8a4fbc7d287641d8292837bfe30fce9b57aa1d9f5360a36ed9f855808"
+ },
+ {
+  "kind": "card",
+  "id": "rws-world",
+  "title": "世界",
+  "version": "3ed0d920f17f3979baaa4595eb247c23bbce9fccdec4649925eeabcc2ad18095"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-ace",
+  "title": "寶劍一",
+  "version": "1489ed447127eba675cf0448c5413d28baae373c93c6f45f0257df9fd8421a08"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-two",
+  "title": "寶劍二",
+  "version": "e59f9fbfe9347f243b76d3bd1cf5f22227fb0113d15faa37640eeb34be59cdb2"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-three",
+  "title": "寶劍三",
+  "version": "006c9c5dbcebeba5aa3cae92fca4dec9d5b13303a60fa5909544824234515922"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-four",
+  "title": "寶劍四",
+  "version": "8655816c6d3e6e7390af5316ffcc1244fcd6b4550bb45d5053c0a72b9bb58ba6"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-five",
+  "title": "寶劍五",
+  "version": "0064db9ccde4eb92f510719dd0fec9be41f386039ee84355d7f5c26622e0f7f7"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-six",
+  "title": "寶劍六",
+  "version": "5ad16721d1e15d1720c3af3fb5f6a4fd1df8200a944f84ebe5aaca9478552fbe"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-seven",
+  "title": "寶劍七",
+  "version": "14264bc4649400cb54122524d323d812c647fbda716b8d88dc08bf546400eda7"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-eight",
+  "title": "寶劍八",
+  "version": "c7f971481d9374ce6e39aaa2b1c3d498bc2d84a4184d6c583c39c442b3d89cb2"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-nine",
+  "title": "寶劍九",
+  "version": "34c91a139b52e36b6ef8d60f41bc2fcdefb08cdb68f7c36891d1629a7413a333"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-ten",
+  "title": "寶劍十",
+  "version": "b778328417203238070e52d229c4de05dcaa0ffbdad6941035742a7aaa1a1932"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-page",
+  "title": "寶劍侍者",
+  "version": "1db7195fc439c45fa49244088ed84fd4b62580aba3be529e7945d9cea20f30b8"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-knight",
+  "title": "寶劍騎士",
+  "version": "0eb6e8feb9e01670ca3a3a03bc07ca537532f76a32ca86a67192047c07d27a7f"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-queen",
+  "title": "寶劍皇后",
+  "version": "13ee7d296518defbf90896a62cb04a4d0fcbe23a3983d66a9fe6b20433a4db42"
+ },
+ {
+  "kind": "card",
+  "id": "rws-swords-king",
+  "title": "寶劍國王",
+  "version": "dc38b7e9f9d2a5fb60f7d19af2a013b0de5770db43f4702540528f2f76b196a5"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-ace",
+  "title": "權杖一",
+  "version": "00067c032514cfbaf46f47badf57ef5803fac8b762e543daf9e40733e6cfeee0"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-two",
+  "title": "權杖二",
+  "version": "57e38b15e3f1a83b8abb0fa281b8c57d2de7ceb7062b8a227f50090b1114cbb2"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-three",
+  "title": "權杖三",
+  "version": "01b4c9f4c8260dcca647ba2dbec9aaed2557b8b331885931f0f90a33dd1a7076"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-four",
+  "title": "權杖四",
+  "version": "5623fc4b85d436e1d0b286b85dc4f5d53aa762fbec9da03b85c6320e0884a197"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-five",
+  "title": "權杖五",
+  "version": "d9a6aaea83bce689afa9a8bab7e308ce976cdc970315ae7799a18e0156995117"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-six",
+  "title": "權杖六",
+  "version": "c736faf2fa4f4a3124bee983653c815e6ebefb487a652a11b96eaf0634574162"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-seven",
+  "title": "權杖七",
+  "version": "7b5e4126776b014c95b7e888e7bd4b8b8fb78ef2877f86245c9b702b3618ddd0"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-eight",
+  "title": "權杖八",
+  "version": "597247219693fe26c5806e79920f738d7fb3d726270ec7470fdc315546c3de7e"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-nine",
+  "title": "權杖九",
+  "version": "b29100c027e86c165d260b76ee992f1c12a69d8f03a620b54f2ccec3d1e2b6ba"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-ten",
+  "title": "權杖十",
+  "version": "6424c92f80b5e2425152e2db7c701d5b71a9b5a73a064045e36f44d8b8aad78b"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-page",
+  "title": "權杖侍者",
+  "version": "b81d2772f5fd64802f61aee784b9cb4fe4c5b2ea7f0efb3f35d3fe4a1c601a9f"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-knight",
+  "title": "權杖騎士",
+  "version": "275f78601382f69d2a44bcc2c8be96e51922c659f99402db7354504ee6af82fa"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-queen",
+  "title": "權杖皇后",
+  "version": "47a14641833b18ff1dd84446643f028573b3c06caf2cde2f5cc156362ee80d7c"
+ },
+ {
+  "kind": "card",
+  "id": "rws-wands-king",
+  "title": "權杖國王",
+  "version": "bef0ca892e029ed505c36c15ed4d8ba510b77cc69491eb93947d65b7d232a1c5"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-ace",
+  "title": "聖杯一",
+  "version": "6ae367c1523012b9ee46e6ffc3d5efaba3a0cc09a48d08275ffa9e44e96f8777"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-two",
+  "title": "聖杯二",
+  "version": "aef13b1376e52b51cbb0cc11bae69479bfdfb9474c9d17abc4fed895c155444d"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-three",
+  "title": "聖杯三",
+  "version": "1fe703d25dedc535490df1386cd2a392ede405f378828124498692d2b22dcdc3"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-four",
+  "title": "聖杯四",
+  "version": "bed8be83970a5ffd070c017d4500ea23faf20ef4f7e8eca8d5d9edfebe10df9f"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-five",
+  "title": "聖杯五",
+  "version": "dc350e6f7490a30497a849c559b5c3d44975bc7accdcc18db7cdaa0ca0ec854e"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-six",
+  "title": "聖杯六",
+  "version": "d96f57e4298ceda118820aa4f921a11111ce24925c95981455003bef8db6c5a2"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-seven",
+  "title": "聖杯七",
+  "version": "3464bd71c7b6a139797b16565ec0fccca90a54295ad9aada42c0725b9dd9db8e"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-eight",
+  "title": "聖杯八",
+  "version": "6266d3941dd13296b04cae2bb81e00eff3bb16551a08746f61571fda3730c3c7"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-nine",
+  "title": "聖杯九",
+  "version": "74f74c559fad9e6e52aaf48c95060eebd0839e1499ff62776fbc241a8e60a741"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-ten",
+  "title": "聖杯十",
+  "version": "ab3b94743f85cc0b1fbeacc1cd725a0577420a43bc976da71df1af7aad81baac"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-page",
+  "title": "聖杯侍者",
+  "version": "f3af57df52b03f01bc2ae990e48431e6d3b365d11cef31c105b124a99efe7517"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-knight",
+  "title": "聖杯騎士",
+  "version": "850b540755c7d92b542e7bf79efaec055e8e93d83a64cc1e46d7ccee0158ccaf"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-queen",
+  "title": "聖杯皇后",
+  "version": "cc7e792cc964af6c1f8635bbf9df5527b137b9b2d958b30b6e119d6ab7f73df7"
+ },
+ {
+  "kind": "card",
+  "id": "rws-cups-king",
+  "title": "聖杯國王",
+  "version": "84155ea69b1022190ea89c48f492e469e0155e8787409f9c3f1ed94b7f3d1d1c"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-ace",
+  "title": "錢幣一",
+  "version": "125217949f61420cf1ebc6728acbd2fc77e611cbc23a5f3a144981b55e9bd33e"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-two",
+  "title": "錢幣二",
+  "version": "3e6b65784a2bfabbb24632fd6e749f27ecafbbefe72dc00619888014e0629b11"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-three",
+  "title": "錢幣三",
+  "version": "8cce5aa4e8400ec2cea23c4eebf726fee872305129d616a0b4443762a9a172b4"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-four",
+  "title": "錢幣四",
+  "version": "54fd0b412d186aa6faef723a3f6536a4871ac32d2b9145ab01ab848804c71cab"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-five",
+  "title": "錢幣五",
+  "version": "3cada4af24ed0002a71a4fe86beda30ae498a60d1806ba0085f8c7317fd4fd01"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-six",
+  "title": "錢幣六",
+  "version": "d9ca449d6f52af2b5e0e191efca749a6bc1db8c444b6fbc91a7a794a6371e7e4"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-seven",
+  "title": "錢幣七",
+  "version": "ccb12872e3794876d178c70790594e0ca05677204dd9a1b10043b977f2a84840"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-eight",
+  "title": "錢幣八",
+  "version": "d69f39ee15ef4d19e64a6fdabcb19a39114ed6bba778b841cee86656c397b434"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-nine",
+  "title": "錢幣九",
+  "version": "19a953e8f3eb8690bd4d02f1bc261aaebeb5f5d03a8fe66619b06eb8973cdbf7"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-ten",
+  "title": "錢幣十",
+  "version": "7554c77b99f4774778fdc6eaa554fac3cbfc0cad97eba944afd629cab06921a8"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-page",
+  "title": "錢幣侍者",
+  "version": "251802f7dc69b31c0a02005816537160fec15f1d01f86416e87e8cda67e2c16e"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-knight",
+  "title": "錢幣騎士",
+  "version": "f69e28e4827806fc46c468c4e313f07926f9286b0f3edd740b94cd3e29cf510d"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-queen",
+  "title": "錢幣皇后",
+  "version": "fcb46bbcdb0b4f4464550762679390245da98356e72713c82b0a3c121cbef083"
+ },
+ {
+  "kind": "card",
+  "id": "rws-pentacles-king",
+  "title": "錢幣國王",
+  "version": "7a7939abd02627e489ca637b6293dc10e1df7ca6d751e1578850e5d7b5ca85cc"
+ },
+ {
+  "kind": "spread",
+  "id": "spread-1",
+  "title": "一張",
+  "version": "62e8226dc3f65bc9dc44bd7dd25ad447785e0f2ed57ac5354dd680bdbc454ec7"
+ },
+ {
+  "kind": "spread",
+  "id": "spread-6",
+  "title": "二選一牌陣",
+  "version": "0d13604c9299de03e7e6c60081db0007502710588147b3fbbd34741b106973ac"
+ },
+ {
+  "kind": "spread",
+  "id": "spread-4",
+  "title": "六芒星牌陣",
+  "version": "848c020befd0b04be92880de490679b0e4df7828f9a903387858e7687ff482d5"
+ },
+ {
+  "kind": "spread",
+  "id": "spread-3",
+  "title": "凱爾特十字",
+  "version": "66da04c30a3e0ee6e4579611727f13b1638e0cfb317188f39529403ac33f5ffc"
+ },
+ {
+  "kind": "spread",
+  "id": "spread-5",
+  "title": "大十字牌陣",
+  "version": "5f4f1af657d7f942742655f261d1f94df6d7d4028aa39c3624d8a2e4a0df0a2f"
+ },
+ {
+  "kind": "spread",
+  "id": "spread-2",
+  "title": "過去・現在・未來",
+  "version": "5ee49e65e302c030f8442ce4c40135f4ea2141786713b1c733c3975ce7d21c62"
+ },
+ {
+  "kind": "rule",
+  "id": "major-arcana",
+  "title": "大阿卡納",
+  "version": "4f700ab3647332c8658ec45b539af7927b2e2e3353bc2a3b501c0efa8ccb0eef"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/00-愚者.webp",
+  "title": "00-愚者.webp",
+  "path": "牌組/偉特塔羅/牌圖/00-愚者.webp",
+  "version": "9753e97074431c2b7d4971cf6304b5701324f6b0f110bfcf9b9cdaea8f860747"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/01-魔術師.webp",
+  "title": "01-魔術師.webp",
+  "path": "牌組/偉特塔羅/牌圖/01-魔術師.webp",
+  "version": "65283664822ac767d8856539f7ec271ff1847491aa6cdf58d64db9540b541e0f"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/02-女祭司.webp",
+  "title": "02-女祭司.webp",
+  "path": "牌組/偉特塔羅/牌圖/02-女祭司.webp",
+  "version": "e3e21ee5623984a321df30605f24bd9764f33dd386480d1c469cb2c59ddcbac9"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/03-皇后.webp",
+  "title": "03-皇后.webp",
+  "path": "牌組/偉特塔羅/牌圖/03-皇后.webp",
+  "version": "578b89277a1544fe333a39686f980e757c703fe86263f4e5236546ea17658b55"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/04-皇帝.webp",
+  "title": "04-皇帝.webp",
+  "path": "牌組/偉特塔羅/牌圖/04-皇帝.webp",
+  "version": "e43b2811760e7b57b81e0897e85d29ce8aaec00069ebf1d1b0ca081f74ebfcc6"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/05-教皇.webp",
+  "title": "05-教皇.webp",
+  "path": "牌組/偉特塔羅/牌圖/05-教皇.webp",
+  "version": "d93eaaa68476fca3c64d94b87cdc3875f43dc9e927ed4ef796528759acda238e"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/06-戀人.webp",
+  "title": "06-戀人.webp",
+  "path": "牌組/偉特塔羅/牌圖/06-戀人.webp",
+  "version": "fad2d3513b574f3fd2b9e674f7c5afc38e9f8b6df25c7d484c165f9da778d741"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/07-戰車.webp",
+  "title": "07-戰車.webp",
+  "path": "牌組/偉特塔羅/牌圖/07-戰車.webp",
+  "version": "c0e4cf626be0e134eb15dc439abbf3c40ee66cb5abb0363c5c5017ca6e0a5a30"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/08-力量.webp",
+  "title": "08-力量.webp",
+  "path": "牌組/偉特塔羅/牌圖/08-力量.webp",
+  "version": "1ccdec2c07c1f3a5aabd21cecb98d31d8b8d0e18184db830acaf6e096c35eb05"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/09-隱者.webp",
+  "title": "09-隱者.webp",
+  "path": "牌組/偉特塔羅/牌圖/09-隱者.webp",
+  "version": "0ddf0d716cecca6c5c911135d506cb871e9a408ad8b253d3cc55b25c295fd2bc"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/10-命運之輪.webp",
+  "title": "10-命運之輪.webp",
+  "path": "牌組/偉特塔羅/牌圖/10-命運之輪.webp",
+  "version": "4f92ee8fee999a1a6b59991514248bdedd97472762a203f81c35ac6295a81841"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/11-正義.webp",
+  "title": "11-正義.webp",
+  "path": "牌組/偉特塔羅/牌圖/11-正義.webp",
+  "version": "1dc94a459403338536065cee8603e3b209613441809d26f1dd0ff279db2e7271"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/12-吊人.webp",
+  "title": "12-吊人.webp",
+  "path": "牌組/偉特塔羅/牌圖/12-吊人.webp",
+  "version": "fcad986659569b3f1383c74284907f16e6c9c396201b05d73f0fbd4e598c2840"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/13-死神.webp",
+  "title": "13-死神.webp",
+  "path": "牌組/偉特塔羅/牌圖/13-死神.webp",
+  "version": "b12d64aa3695c776e5b566829fc676579bc6258ff4ec5cf1c6500de1229e1cdb"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/14-節制.webp",
+  "title": "14-節制.webp",
+  "path": "牌組/偉特塔羅/牌圖/14-節制.webp",
+  "version": "80ab2703cd8385142f0e8ce6f9c10647ae357ca42f7a95945212bc1e9e25c28c"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/15-惡魔.webp",
+  "title": "15-惡魔.webp",
+  "path": "牌組/偉特塔羅/牌圖/15-惡魔.webp",
+  "version": "7eb6e4cc0c50b4dd284ef147e9e242a5aeec1dad655d585fed0991927623f46d"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/16-高塔.webp",
+  "title": "16-高塔.webp",
+  "path": "牌組/偉特塔羅/牌圖/16-高塔.webp",
+  "version": "bad25a303864e98639b9c0bf51b58033b46cfc9a8d0239dfc17f0fce6bfcbca0"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/17-星星.webp",
+  "title": "17-星星.webp",
+  "path": "牌組/偉特塔羅/牌圖/17-星星.webp",
+  "version": "793c6b28977299ae1455eb059bba016c77b1e990f4757f2df2b8dd7a46b62877"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/18-月亮.webp",
+  "title": "18-月亮.webp",
+  "path": "牌組/偉特塔羅/牌圖/18-月亮.webp",
+  "version": "058d14b5488dc61d0708c4e3146009cf855e6f99d26e986b948878bee1f8810a"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/19-太陽.webp",
+  "title": "19-太陽.webp",
+  "path": "牌組/偉特塔羅/牌圖/19-太陽.webp",
+  "version": "96d212609bf3c676ad33c405fc566939fcf168c573c1989b313945600c2832a4"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/20-審判.webp",
+  "title": "20-審判.webp",
+  "path": "牌組/偉特塔羅/牌圖/20-審判.webp",
+  "version": "48de5e832d170e1f991745cd89490007df6644f2f259bc717ffc9835fdaf06ad"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/21-世界.webp",
+  "title": "21-世界.webp",
+  "path": "牌組/偉特塔羅/牌圖/21-世界.webp",
+  "version": "f56aa1cf3700bc155cb3501b891552d8cbd3e0cfdb20d19f76b240bc6f7f9082"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/22-權杖一.webp",
+  "title": "22-權杖一.webp",
+  "path": "牌組/偉特塔羅/牌圖/22-權杖一.webp",
+  "version": "0edd23f2e8322ffe3dd6be1c78013e2cf39a993bfe747fed581a8ddd35c08b69"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/23-權杖二.webp",
+  "title": "23-權杖二.webp",
+  "path": "牌組/偉特塔羅/牌圖/23-權杖二.webp",
+  "version": "018aeded35dca0b47f64ef155fca82e5b87f5844ed42b99fa02be838ddd5a86a"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/24-權杖三.webp",
+  "title": "24-權杖三.webp",
+  "path": "牌組/偉特塔羅/牌圖/24-權杖三.webp",
+  "version": "83dde94b248ec5e7b57fbcecf9fbbb4716eeba1f821c565170da8d8eb9057ca7"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/25-權杖四.webp",
+  "title": "25-權杖四.webp",
+  "path": "牌組/偉特塔羅/牌圖/25-權杖四.webp",
+  "version": "d9df7fb1f3be3e6f7d74853e088a39f520f7c1ac130ad17ffed79d6e46d7d249"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/26-權杖五.webp",
+  "title": "26-權杖五.webp",
+  "path": "牌組/偉特塔羅/牌圖/26-權杖五.webp",
+  "version": "d253bcc1e76b183ba45cba2f0a494c42496e28eb5a29a7569e17db70e919e31a"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/27-權杖六.webp",
+  "title": "27-權杖六.webp",
+  "path": "牌組/偉特塔羅/牌圖/27-權杖六.webp",
+  "version": "90614b8940b30412a67da1c7568f61f18432cb81a6a9e7657809124e0a61947b"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/28-權杖七.webp",
+  "title": "28-權杖七.webp",
+  "path": "牌組/偉特塔羅/牌圖/28-權杖七.webp",
+  "version": "adfe591b4857990cb77a1112a6c9c32622169e4526a0f59c876b7b9baf201db8"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/29-權杖八.webp",
+  "title": "29-權杖八.webp",
+  "path": "牌組/偉特塔羅/牌圖/29-權杖八.webp",
+  "version": "7c564383d615c5e89803572284920dad875644d1b7bd8c3e1a8be80e434c2b55"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/30-權杖九.webp",
+  "title": "30-權杖九.webp",
+  "path": "牌組/偉特塔羅/牌圖/30-權杖九.webp",
+  "version": "8b0d44f47c9005f3863beac88dfc45fba2cb3c276b58c96f3d0b3598c8e3ccec"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/31-權杖十.webp",
+  "title": "31-權杖十.webp",
+  "path": "牌組/偉特塔羅/牌圖/31-權杖十.webp",
+  "version": "3be288a65bffd11898daad02acf67122db7847b33f117e3bf9e427047c61af2f"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/32-權杖侍者.webp",
+  "title": "32-權杖侍者.webp",
+  "path": "牌組/偉特塔羅/牌圖/32-權杖侍者.webp",
+  "version": "c41803178f724c01f85cc33e4affac37b23260b7b6d91f5b9956a806177c3381"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/33-權杖騎士.webp",
+  "title": "33-權杖騎士.webp",
+  "path": "牌組/偉特塔羅/牌圖/33-權杖騎士.webp",
+  "version": "61f6cd87e1f8b3aa9c3825050e755632cd46bdd2d4d7f74599507045cf95373d"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/34-權杖皇后.webp",
+  "title": "34-權杖皇后.webp",
+  "path": "牌組/偉特塔羅/牌圖/34-權杖皇后.webp",
+  "version": "7ed9b009fc50d7a892d17a955ac6370e691efa9f4d580035b38bd31644df65ff"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/35-權杖國王.webp",
+  "title": "35-權杖國王.webp",
+  "path": "牌組/偉特塔羅/牌圖/35-權杖國王.webp",
+  "version": "0826f50b0e05916f660f62d7a9690abe4b53670d50f0c8a46e632c968d5b0f83"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/36-聖杯一.webp",
+  "title": "36-聖杯一.webp",
+  "path": "牌組/偉特塔羅/牌圖/36-聖杯一.webp",
+  "version": "3a45500bc429f97f26f69731aaafb232c61dffec9cbce77c4ca75bd747d66a95"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/37-聖杯二.webp",
+  "title": "37-聖杯二.webp",
+  "path": "牌組/偉特塔羅/牌圖/37-聖杯二.webp",
+  "version": "eeb30a08bf28593b1c9b4e8bd72b7ce56402eab2b3761f8644ca50ca22a4bdb1"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/38-聖杯三.webp",
+  "title": "38-聖杯三.webp",
+  "path": "牌組/偉特塔羅/牌圖/38-聖杯三.webp",
+  "version": "e9ed4f59175c75650fc3d338273d77d8fdca2d26e9956c3b2740da535cf3a7ed"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/39-聖杯四.webp",
+  "title": "39-聖杯四.webp",
+  "path": "牌組/偉特塔羅/牌圖/39-聖杯四.webp",
+  "version": "881926adf2f01c763f5479677274de6b67c08bf0460ec8eca1f27f447bd7b967"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/40-聖杯五.webp",
+  "title": "40-聖杯五.webp",
+  "path": "牌組/偉特塔羅/牌圖/40-聖杯五.webp",
+  "version": "9f7216873d88985faa124868d347b247834fb9c916149c477022c94b34838da0"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/41-聖杯六.webp",
+  "title": "41-聖杯六.webp",
+  "path": "牌組/偉特塔羅/牌圖/41-聖杯六.webp",
+  "version": "4c2983d2edb1c6c3913381fd25e4cffdc367bcd0c5ccb8b4462f5a3c64a49115"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/42-聖杯七.webp",
+  "title": "42-聖杯七.webp",
+  "path": "牌組/偉特塔羅/牌圖/42-聖杯七.webp",
+  "version": "da1871465e174c4be2d5784e07f506fbb69645d854de77d60fa01d3c42fb5900"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/43-聖杯八.webp",
+  "title": "43-聖杯八.webp",
+  "path": "牌組/偉特塔羅/牌圖/43-聖杯八.webp",
+  "version": "34d61e6ed8fde724f19dfd8c2bc286e50a8795e8a2e48e44950cc4af4ebce5cc"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/44-聖杯九.webp",
+  "title": "44-聖杯九.webp",
+  "path": "牌組/偉特塔羅/牌圖/44-聖杯九.webp",
+  "version": "d8b6770f6f2bc65726227e4503a284dc0e046d85ee30e5c8f2e6a437c5bc3581"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/45-聖杯十.webp",
+  "title": "45-聖杯十.webp",
+  "path": "牌組/偉特塔羅/牌圖/45-聖杯十.webp",
+  "version": "c1531fce12dc15b6c87ec60fb809a0f5cb6bca30b76746e2f280af2015f7018f"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/46-聖杯侍者.webp",
+  "title": "46-聖杯侍者.webp",
+  "path": "牌組/偉特塔羅/牌圖/46-聖杯侍者.webp",
+  "version": "90d297f85c7fbef2a98c45c28437938f98908a7f4725f0543e3f5745aec31da7"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/47-聖杯騎士.webp",
+  "title": "47-聖杯騎士.webp",
+  "path": "牌組/偉特塔羅/牌圖/47-聖杯騎士.webp",
+  "version": "1f92fa24565b5e0cfe29437fab9791088ea70970faa8fe8788a82de634e65674"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/48-聖杯皇后.webp",
+  "title": "48-聖杯皇后.webp",
+  "path": "牌組/偉特塔羅/牌圖/48-聖杯皇后.webp",
+  "version": "0cbcf9fd66a9a10e8954c6aed2f4788fa7d7041feb10f081d73a67ce77f133bc"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/49-聖杯國王.webp",
+  "title": "49-聖杯國王.webp",
+  "path": "牌組/偉特塔羅/牌圖/49-聖杯國王.webp",
+  "version": "217a39206ec0148e133fd90d576288459b236ae84ac1450aa54a183e31e1502d"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/50-寶劍一.webp",
+  "title": "50-寶劍一.webp",
+  "path": "牌組/偉特塔羅/牌圖/50-寶劍一.webp",
+  "version": "b957bc742ac8e6863e421698b35fcb5bd1762808c5ff35639e796e7814db3158"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/51-寶劍二.webp",
+  "title": "51-寶劍二.webp",
+  "path": "牌組/偉特塔羅/牌圖/51-寶劍二.webp",
+  "version": "0d392b3d56312bd11f3e6429b35577b0c016a6165e5cbf53b7dcd61bca61a53b"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/52-寶劍三.webp",
+  "title": "52-寶劍三.webp",
+  "path": "牌組/偉特塔羅/牌圖/52-寶劍三.webp",
+  "version": "fc9b8ec6d40d3560a42cded980dbbb8d3be33fc3daa2c6975cbdaad0a2ec9561"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/53-寶劍四.webp",
+  "title": "53-寶劍四.webp",
+  "path": "牌組/偉特塔羅/牌圖/53-寶劍四.webp",
+  "version": "b6440ce1690d4b28284d1ca9eedb82bb88624935b5f90702c919b84cbdd38976"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/54-寶劍五.webp",
+  "title": "54-寶劍五.webp",
+  "path": "牌組/偉特塔羅/牌圖/54-寶劍五.webp",
+  "version": "cda90c5bbfe634b9bd9a392c141b5d45cebaea77582e5d8da874240355ac1723"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/55-寶劍六.webp",
+  "title": "55-寶劍六.webp",
+  "path": "牌組/偉特塔羅/牌圖/55-寶劍六.webp",
+  "version": "866d9958cc6da1f7769eed3fa1698403d4992f45e50ccedbf3f4a0dc1e919bf9"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/56-寶劍七.webp",
+  "title": "56-寶劍七.webp",
+  "path": "牌組/偉特塔羅/牌圖/56-寶劍七.webp",
+  "version": "11c9eb6b4403e3102b4c17238b1706c158bf6ab3b9325f75e8834e0baf6d8daa"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/57-寶劍八.webp",
+  "title": "57-寶劍八.webp",
+  "path": "牌組/偉特塔羅/牌圖/57-寶劍八.webp",
+  "version": "8a88974ebc4331c215691984946c37c2ec8c267a33419b8a6bd06018d484e383"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/58-寶劍九.webp",
+  "title": "58-寶劍九.webp",
+  "path": "牌組/偉特塔羅/牌圖/58-寶劍九.webp",
+  "version": "a4d33b9db42c650963571f0030ab092dda40872896b7a5b9bba772eaad4da682"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/59-寶劍十.webp",
+  "title": "59-寶劍十.webp",
+  "path": "牌組/偉特塔羅/牌圖/59-寶劍十.webp",
+  "version": "32e94a10899840bebd6c6a6fb8f78678bb85f992101348179884c5579ccd2109"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/60-寶劍侍者.webp",
+  "title": "60-寶劍侍者.webp",
+  "path": "牌組/偉特塔羅/牌圖/60-寶劍侍者.webp",
+  "version": "f8e9c513469aa2e363faa79d601ef22fd6bb9ff66ae1808cf53ad0a0da9e5d93"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/61-寶劍騎士.webp",
+  "title": "61-寶劍騎士.webp",
+  "path": "牌組/偉特塔羅/牌圖/61-寶劍騎士.webp",
+  "version": "e600d40145455fddc1a355b537e1a2abac820213de80b2785a71637b9c78def0"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/62-寶劍皇后.webp",
+  "title": "62-寶劍皇后.webp",
+  "path": "牌組/偉特塔羅/牌圖/62-寶劍皇后.webp",
+  "version": "43521fa18108d639c9a6ebc922ac00e5e966acc6435838aa4549993bf4fbbe60"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/63-寶劍國王.webp",
+  "title": "63-寶劍國王.webp",
+  "path": "牌組/偉特塔羅/牌圖/63-寶劍國王.webp",
+  "version": "a00fe5feecafcf3a7d266b9cde9453a84ce413dcac680535093000aada3f3a83"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/64-錢幣一.webp",
+  "title": "64-錢幣一.webp",
+  "path": "牌組/偉特塔羅/牌圖/64-錢幣一.webp",
+  "version": "eef2cf949f51494c1025b3094c8e186e747b4f187f30be4ffd699b58b3e9ac3e"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/65-錢幣二.webp",
+  "title": "65-錢幣二.webp",
+  "path": "牌組/偉特塔羅/牌圖/65-錢幣二.webp",
+  "version": "3836ab3b0a123b5b0fa7e872f079b1af3d977fd84d3a1fbc98f03195c6a3e928"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/66-錢幣三.webp",
+  "title": "66-錢幣三.webp",
+  "path": "牌組/偉特塔羅/牌圖/66-錢幣三.webp",
+  "version": "9ae4df7487094e323a491d5a124c8d09c049dafa5ca0026d9fe33338c80d034d"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/67-錢幣四.webp",
+  "title": "67-錢幣四.webp",
+  "path": "牌組/偉特塔羅/牌圖/67-錢幣四.webp",
+  "version": "dd423dc5ecbca31a5c6cd94efe3bb0a1ec50584c1d18f3ad1625d199c2b4662f"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/68-錢幣五.webp",
+  "title": "68-錢幣五.webp",
+  "path": "牌組/偉特塔羅/牌圖/68-錢幣五.webp",
+  "version": "db0eb2a6c71e4d2d79fb66785ea6009b1963c1f842f62bc6673ff61158c8b66b"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/69-錢幣六.webp",
+  "title": "69-錢幣六.webp",
+  "path": "牌組/偉特塔羅/牌圖/69-錢幣六.webp",
+  "version": "f892ae242074da199ba6d1479fff19dc12a3a4b4ac90348710e90c04d68b2aeb"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/70-錢幣七.webp",
+  "title": "70-錢幣七.webp",
+  "path": "牌組/偉特塔羅/牌圖/70-錢幣七.webp",
+  "version": "9d232c10696f7a475b94fbaac2947f0b8fbafe4b997cf5728130a10db5c51730"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/71-錢幣八.webp",
+  "title": "71-錢幣八.webp",
+  "path": "牌組/偉特塔羅/牌圖/71-錢幣八.webp",
+  "version": "4a4b3d50ee53c1f5ad757b17d3720b4b717dbea617a702d71ae4543dec7f8f33"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/72-錢幣九.webp",
+  "title": "72-錢幣九.webp",
+  "path": "牌組/偉特塔羅/牌圖/72-錢幣九.webp",
+  "version": "0a9352da9b5dd57bebfc2768eb037d1e01eecea66b82250696fd56af7a419782"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/73-錢幣十.webp",
+  "title": "73-錢幣十.webp",
+  "path": "牌組/偉特塔羅/牌圖/73-錢幣十.webp",
+  "version": "9eeb8b49d6b8a0fd291606565f4563916bc279d50912c58613e2d370f7c24b58"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/74-錢幣侍者.webp",
+  "title": "74-錢幣侍者.webp",
+  "path": "牌組/偉特塔羅/牌圖/74-錢幣侍者.webp",
+  "version": "2891776cd552a667986dfdc600c8719176fc302f88e285ebf12f438157d48bf4"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/75-錢幣騎士.webp",
+  "title": "75-錢幣騎士.webp",
+  "path": "牌組/偉特塔羅/牌圖/75-錢幣騎士.webp",
+  "version": "70d094be5482e9ab11783a1f2f071a2c1b2c055986de087537931263c4875cbf"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/76-錢幣皇后.webp",
+  "title": "76-錢幣皇后.webp",
+  "path": "牌組/偉特塔羅/牌圖/76-錢幣皇后.webp",
+  "version": "cf3d99cbf2a46f1b142e87763859c2626c7e9f14d993c52b9ad18c537f67e86c"
+ },
+ {
+  "kind": "image",
+  "id": "牌組/偉特塔羅/牌圖/77-錢幣國王.webp",
+  "title": "77-錢幣國王.webp",
+  "path": "牌組/偉特塔羅/牌圖/77-錢幣國王.webp",
+  "version": "a0006dba734e58842051e4d6ad1bb48afb7e327cff84b054cc89fb9ffbe0a9f7"
+ }
+]

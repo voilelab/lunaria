@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/voilelab/lunaria/lunavault"
+	"github.com/voilelab/lunaria/util/safefs"
 )
 
 // Action 是套用時對一個物件的處理。
@@ -38,7 +39,8 @@ type Change struct {
 	isSame    bool              // 由其他內容包管理時，內容是否相同
 	version   lunavault.Version // 預覽時 Vault 的版本
 	path      string            // 新增時的位置
-	data      []byte            // 來源內容
+	data      []byte            // 來源的筆記內容
+	image     *image            // 來源的圖片
 }
 
 // Plan 是一次匯入或更新的預覽，建立時不寫入任何檔案。
@@ -55,6 +57,9 @@ type Plan struct {
 	installed *Installed
 	others    others
 }
+
+// ErrNewer 表示 Vault 紀錄的內建內容比這個 App 新。
+var ErrNewer = errors.New("這個 Vault 的預設內容來自較新的 Lunaria，請先更新 App")
 
 // NewPlan 比較上次匯入、來源與 Vault 三份內容。
 func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
@@ -73,6 +78,9 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 		return nil, err
 	default:
 		p.IsInstalled, p.OldVersion = true, in.Version
+	}
+	if in.Revision > s.Revision {
+		return nil, ErrNewer
 	}
 	p.installed = in
 	if p.others, err = loadOthers(v, s.ID); err != nil {
@@ -169,16 +177,14 @@ func compare(v *lunavault.Vault, in *Installed, o others, id string, n note) (Ch
 		c.Action, c.Reason = ActionBlocked, "Vault 裡的檔案格式較新，只能讀取"
 		return c, nil
 	}
-	var base []byte
-	if c.isTracked {
-		if base, err = readBase(v, id, n.Ref); err != nil {
-			return c, err
-		}
+	base, err := in.baseVersion(v, id, n.Ref)
+	if err != nil {
+		return c, err
 	}
-	switch {
-	case base != nil && bytes.Equal(base, mine):
+	switch base {
+	case m.Version:
 		c.Action = ActionUpdate
-	case base != nil && bytes.Equal(base, n.data):
+	case safefs.VersionOf(n.data):
 		c.Action, c.Title = ActionKeep, m.Title
 	default:
 		c.Action, c.Hunks = ActionConflict, diff(string(mine), string(n.data))

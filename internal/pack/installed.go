@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/voilelab/lunaria/lunavault"
+	"github.com/voilelab/lunaria/util/safefs"
 )
 
 const (
@@ -23,7 +24,7 @@ type Item struct {
 	lunavault.Ref
 	Title   string            `json:"title"`
 	Path    string            `json:"path,omitempty"`    // 圖片在 Vault 內的位置
-	Version lunavault.Version `json:"version,omitempty"` // 圖片上次匯入時的版本，不另存原檔
+	Version lunavault.Version `json:"version,omitempty"` // 上次匯入時的版本。筆記有 base 檔時以它為準
 }
 
 // Installed 是 Vault 內的匯入紀錄。
@@ -50,17 +51,20 @@ func (in *Installed) drop(ref lunavault.Ref) {
 	in.Shared = slices.DeleteFunc(in.Shared, is)
 }
 
-func (in *Installed) save(v *lunavault.Vault) error {
+func (in *Installed) sort() {
 	byRef := func(a, b Item) int {
 		return strings.Compare(string(a.Kind)+"/"+a.ID, string(b.Kind)+"/"+b.ID)
 	}
 	slices.SortFunc(in.Items, byRef)
 	slices.SortFunc(in.Shared, byRef)
-	data, err := json.MarshalIndent(in, "", "  ")
+}
+
+func (in *Installed) save(v *lunavault.Vault) error {
+	data, err := in.encode()
 	if err != nil {
 		return err
 	}
-	return v.WriteState(packsFolder+"/"+in.ID+"/"+installedFile, append(data, '\n'))
+	return v.WriteState(installedName(in.ID), data)
 }
 
 // load 讀取匯入紀錄，沒有匯入過時回傳 fs.ErrNotExist。
@@ -69,7 +73,7 @@ func load(v *lunavault.Vault, id string) (*Installed, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := fs.ReadFile(files, packsFolder+"/"+id+"/"+installedFile)
+	data, err := fs.ReadFile(files, installedName(id))
 	if err != nil {
 		return nil, err
 	}
@@ -143,4 +147,17 @@ func readBase(v *lunavault.Vault, id string, ref lunavault.Ref) ([]byte, error) 
 		return nil, nil
 	}
 	return data, err
+}
+
+// baseVersion 回傳上次匯入時的版本，不知道時為空。
+func (in *Installed) baseVersion(v *lunavault.Vault, id string, ref lunavault.Ref) (lunavault.Version, error) {
+	item, ok := in.find(ref)
+	if !ok {
+		return "", nil
+	}
+	base, err := readBase(v, id, ref)
+	if err != nil || base == nil {
+		return item.Version, err
+	}
+	return safefs.VersionOf(base), nil
 }
