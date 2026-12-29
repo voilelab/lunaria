@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue'
 import { Action, api, errorText, imageUrl, Kind, packImageUrl, type Change, type PackPreview, type Skipped } from '../api'
 import ModalDialog from './ModalDialog.vue'
+import PackHunks from './PackHunks.vue'
 import PackItems from './PackItems.vue'
 import ProblemList from './ProblemList.vue'
 
@@ -21,6 +22,7 @@ const pick = (...actions: Action[]) => plan.value?.changes.filter((c) => actions
 const conflicts = computed(() => pick(Action.ActionConflict))
 const groups = computed(() => [
   { title: '會更新', note: '取消勾選就保留現在的版本', items: pick(Action.ActionUpdate) },
+  { title: '自動合併', note: '你和來源改了不同段落，兩邊都會保留。取消勾選就維持現在的版本', items: pick(Action.ActionMerge) },
   { title: '新增', note: '', items: pick(Action.ActionAdd) },
   { title: '移除', note: '來源已移除，會移到 .trash。取消勾選就留下', items: pick(Action.ActionRemove) },
   { title: '不再追蹤', note: '來源已移除', items: pick(Action.ActionDetach) },
@@ -114,13 +116,7 @@ const dismiss = () => run(async () => {
         <h3>需要你決定<small>內容不同，預設保留你的版本</small></h3>
         <div v-for="c in conflicts" :key="key(c)" class="conflict" role="group" :aria-label="c.title">
           <strong>{{ c.title }}<small>{{ kindNames[c.kind] }}</small></strong>
-          <div v-for="(h, i) in c.hunks" :key="i" class="hunk">
-            <small v-if="h.heading">{{ h.heading }}</small>
-            <div class="sides">
-              <div><small>我的</small><pre>{{ h.mine || '（沒有內容）' }}</pre></div>
-              <div><small>新版</small><pre>{{ h.theirs || '（沒有內容）' }}</pre></div>
-            </div>
-          </div>
+          <PackHunks :hunks="c.hunks" theirs="新版" />
           <div v-if="isImage(c)" class="sides">
             <div><small>我的</small><img :src="imageUrl(c.path)" :alt="`我的${c.title}`" /></div>
             <div><small>新版</small><img :src="packImageUrl(c.id)" :alt="`新版${c.title}`" /></div>
@@ -160,7 +156,6 @@ h3 small, strong small { display: inline; margin-left: 10px; font-family: system
 .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .sides > div { padding: 10px 13px; background: white; border: 1px solid var(--line); border-radius: 9px; }
 img { display: block; max-width: 100%; max-height: 220px; margin-top: 4px; }
-pre { margin: 2px 0 0; max-height: 220px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .conflict label { padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px; }
 input { padding: 0; accent-color: var(--ink); }

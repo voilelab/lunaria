@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Action, type Change } from '../api'
+import PackHunks from './PackHunks.vue'
 
 const props = defineProps<{ items: Change[]; kindNames: Record<string, string>; taken: Set<string>; canceled: Set<string> }>()
 const emit = defineEmits<{ choose: [change: Change, isTaken: boolean]; toggle: [change: Change, isOn: boolean] }>()
 
-const verbs: Partial<Record<Action, string>> = { [Action.ActionAdd]: '新增', [Action.ActionUpdate]: '更新', [Action.ActionRemove]: '移除' }
+const verbs: Partial<Record<Action, string>> = { [Action.ActionAdd]: '新增', [Action.ActionUpdate]: '更新', [Action.ActionMerge]: '合併', [Action.ActionRemove]: '移除' }
 const foldAbove = 8 // 整副牌太長，同種類超過這個數量就收合
 const key = (c: Change) => c.kind + '/' + c.id
 const groups = computed(() => {
@@ -34,6 +35,10 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked
         <label v-else-if="c.action === Action.ActionDeleted"><input type="checkbox" :checked="taken.has(key(c))" @change="emit('choose', c, checked($event))" />{{ c.reason ? `${c.reason}，仍要加入` : '不在 Vault 裡，加進來' }}</label>
         <span v-else-if="c.action === Action.ActionOwned" class="owned"><span class="muted">{{ c.reason }}</span><label><input type="checkbox" :checked="taken.has(key(c))" @change="emit('choose', c, checked($event))" />改由這包管理</label></span>
         <span v-else-if="c.reason" class="muted">{{ c.reason }}</span>
+        <details v-if="c.action === Action.ActionMerge" class="hunks">
+          <summary>看會改變的段落</summary>
+          <PackHunks :hunks="c.hunks" theirs="合併後" />
+        </details>
       </li>
     </ul>
   </component>
@@ -49,6 +54,8 @@ details ul { padding-left: 16px; }
 small { display: inline; margin-left: 10px; font-family: system-ui, sans-serif; font-weight: normal; letter-spacing: 0; color: #5f6269; }
 label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .owned { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.hunks { flex-basis: 100%; }
+.hunks summary { padding: 0; border: 0; color: #80602e; font-size: 15px; }
 .all { padding: 0 0 9px 16px; }
 input { padding: 0; accent-color: var(--ink); }
 </style>

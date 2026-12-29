@@ -154,6 +154,9 @@ func imageUsers(v *lunavault.Vault, changes []Change) (map[string]string, error)
 				add(c.Title, c.Path, c.data)
 			}
 			isReplaced[c.Ref] = true
+		case ActionMerge:
+			add(c.Title, c.Path, c.merged)
+			isReplaced[c.Ref] = true
 		case ActionRemove:
 			isReplaced[c.Ref] = true
 		}

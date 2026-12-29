@@ -68,7 +68,7 @@ func linkRemoved(v *lunavault.Vault, removed []Change, deckOf map[string]string)
 func imageLosers(v *lunavault.Vault, changes []Change) (map[string][]lunavault.Ref, error) {
 	out := map[string][]lunavault.Ref{}
 	for _, c := range changes {
-		if c.Kind == KindImage || c.Action != ActionUpdate && c.Action != ActionRemove {
+		if c.Kind == KindImage || c.Action != ActionUpdate && c.Action != ActionMerge && c.Action != ActionRemove {
 			continue
 		}
 		m, data, err := v.Raw(c.Ref)
@@ -94,7 +94,7 @@ func (p *Plan) canceled(cancel []lunavault.Ref) map[lunavault.Ref]bool {
 			}
 			isCanceled := slices.Contains(cancel, c.Ref)
 			switch c.Action {
-			case ActionUpdate:
+			case ActionUpdate, ActionMerge:
 			case ActionAdd:
 				isCanceled = isCanceled || len(c.Links) > 0 && !slices.ContainsFunc(c.Links, func(r lunavault.Ref) bool { return !out[r] })
 			case ActionRemove:

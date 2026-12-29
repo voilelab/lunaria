@@ -17,6 +17,7 @@ const (
 	ActionSame     Action = "same"     // 內容相同，只更新紀錄
 	ActionAdd      Action = "add"      // 新增
 	ActionUpdate   Action = "update"   // 只有來源改過
+	ActionMerge    Action = "merge"    // 兩邊改了卡牌的不同段落，合併後都保留
 	ActionConflict Action = "conflict" // 兩邊都改過，預設保留使用者的
 	ActionKeep     Action = "keep"     // 只有使用者改過
 	ActionDeleted  Action = "deleted"  // 使用者刪除過，預設不加回來
@@ -33,7 +34,7 @@ type Change struct {
 	Path   string `json:"path"`
 	Action Action `json:"action"`
 	Reason string `json:"reason"`
-	Hunks  []Hunk `json:"hunks"` // 只有衝突時提供
+	Hunks  []Hunk `json:"hunks"` // 衝突的兩個版本，或合併前後的差異
 	// Links 是取消時互相牽連的物件。新增：全部取消時一併取消；移除：任一個保留時一併保留。
 	Links []lunavault.Ref `json:"links"`
 
@@ -42,6 +43,7 @@ type Change struct {
 	version   lunavault.Version // 預覽時 Vault 的版本
 	path      string            // 新增時的位置
 	data      []byte            // 來源的筆記內容
+	merged    []byte            // 合併後的內容
 	image     *image            // 來源的圖片
 }
 
@@ -136,7 +138,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 		}
 	}
 	p.HasChanges = !p.IsInstalled || slices.ContainsFunc(p.Changes, func(c Change) bool {
-		return slices.Contains([]Action{ActionAdd, ActionUpdate, ActionConflict, ActionRemove, ActionDetach, ActionBlocked}, c.Action)
+		return slices.Contains([]Action{ActionAdd, ActionUpdate, ActionMerge, ActionConflict, ActionRemove, ActionDetach, ActionBlocked}, c.Action)
 	})
 	return p, nil
 }
@@ -192,7 +194,28 @@ func compare(v *lunavault.Vault, in *Installed, o others, id string, n note) (Ch
 	case safefs.VersionOf(n.data):
 		c.Action, c.Title = ActionKeep, m.Title
 	default:
-		c.Action, c.Hunks = ActionConflict, diff(string(mine), string(n.data))
+		return c, c.merge(v, id, mine)
 	}
 	return c, nil
+}
+
+// merge 處理兩邊都改過的筆記。只有卡牌會自動合併，其他筆記的段落彼此相關。
+func (c *Change) merge(v *lunavault.Vault, id string, mine []byte) error {
+	c.Action, c.Hunks = ActionConflict, diff(string(mine), string(c.data))
+	if c.Kind != lunavault.KindCard {
+		return nil
+	}
+	base, err := readBase(v, id, c.Ref)
+	if err != nil || base == nil {
+		return err
+	}
+	merged := mergeCard(c.Path, c.Ref, base, mine, c.data)
+	switch {
+	case merged == nil:
+	case bytes.Equal(merged, mine): // 來源的修改已經在裡面
+		c.Action, c.Hunks = ActionSame, nil
+	default:
+		c.Action, c.merged, c.Hunks = ActionMerge, merged, diff(string(mine), string(merged))
+	}
+	return nil
 }
