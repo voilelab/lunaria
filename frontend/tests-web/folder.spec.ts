@@ -133,7 +133,7 @@ test('從資料夾匯入內容包', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: '匯入', exact: true }).click()
   await expect(section).toContainText('已匯入「範例課程」')
   await page.reload()
-  await section.getByRole('button', { name: '檢查更新' }).click()
+  await section.getByRole('article', { name: '範例課程' }).getByRole('button', { name: '檢查更新' }).click()
   await expect(section).toContainText('已是最新')
 })
 
@@ -142,4 +142,5 @@ test('不支援的瀏覽器不顯示選資料夾', async ({ page }) => {
   await page.goto('/#/settings')
   await expect(page.getByText('用電腦版的 Chrome 或 Edge')).toBeVisible()
   await expect(page.getByRole('button', { name: /Vault|內容包/ })).toHaveCount(0)
+  await expect(page.getByRole('article', { name: 'Lunaria 預設內容' }).getByRole('button', { name: '檢查更新' })).toBeVisible()
 })

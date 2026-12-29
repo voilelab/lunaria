@@ -12,8 +12,8 @@ import (
 	"github.com/voilelab/lunaria/util/safefs"
 )
 
-// stateFolder 放不屬於筆記的管理資料，掃描時略過。
-const stateFolder = ".lunaria"
+// StateFolder 放不屬於筆記的管理資料，掃描時略過。
+const StateFolder = ".lunaria"
 
 // Inspect 讀取筆記原文的標頭，供匯入外部檔案。沒有可辨識的 kind 時回傳 nil。
 func Inspect(p string, data []byte) (*Meta, []Problem) {
@@ -199,11 +199,11 @@ func checkImage(p string, data []byte) error {
 }
 
 // StateFS 提供管理資料的唯讀檢視。
-func (v *Vault) StateFS() (fs.FS, error) { return fs.Sub(v.dir.FS(), stateFolder) }
+func (v *Vault) StateFS() (fs.FS, error) { return fs.Sub(v.dir.FS(), StateFolder) }
 
 // WriteState 寫入一個管理資料檔案。
 func (v *Vault) WriteState(name string, data []byte) error {
-	p := stateFolder + "/" + name
+	p := StateFolder + "/" + name
 	_, version, err := v.dir.Read(p)
 	if errors.Is(err, fs.ErrNotExist) {
 		_, err = v.dir.Create(p, data)

@@ -144,3 +144,14 @@ test.describe('手機', () => {
     await expect(list).toBeVisible()
   })
 })
+
+test('檢查預設內容的更新', async ({ page }) => {
+  await page.goto('/#/settings')
+  const builtin = page.getByRole('article', { name: 'Lunaria 預設內容' })
+  await builtin.getByRole('button', { name: '檢查更新' }).click()
+  await expect(builtin).toContainText('已是最新')
+  await builtin.getByRole('button', { name: '查看內容' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('更新「Lunaria 預設內容」')
+  await expect(dialog.getByRole('listitem')).toHaveCount(0) // 新 Vault 與內建內容完全相同
+})

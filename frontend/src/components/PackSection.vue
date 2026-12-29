@@ -4,6 +4,8 @@ import { api, errorText, type PackPreview, type PackSummary, type Skipped } from
 import { rescan, useLoad } from '../store'
 import PackDialog from './PackDialog.vue'
 
+defineProps<{ canImport: boolean }>() // 不支援選資料夾的瀏覽器只能更新預設內容
+
 const { data: packs, error: loadError } = useLoad(api.packs)
 const preview = ref<PackPreview>()
 const isBusy = ref(false)
@@ -58,7 +60,7 @@ async function applied(result: Skipped[]) {
   <section class="paper" aria-label="內容包">
     <div class="row">
       <h2>內容包</h2>
-      <button type="button" :disabled="isBusy" @click="open(() => api.choosePack(''))">匯入內容包</button>
+      <button v-if="canImport" type="button" :disabled="isBusy" @click="open(() => api.choosePack(''))">匯入內容包</button>
     </div>
     <p v-if="error || loadError" role="alert">{{ error || loadError }}</p>
     <p v-if="message" class="done" role="status">{{ message }}</p>
@@ -66,17 +68,17 @@ async function applied(result: Skipped[]) {
       <strong>有檔案沒有套用，再檢查一次就能處理</strong>
       <span v-for="s in skipped" :key="s.path">{{ s.title }}：{{ s.reason }}</span>
     </div>
-    <p v-if="packs && !packs.length" class="muted">從另一個資料夾匯入儀式、牌組、選牌規則與牌陣，之後可以更新。</p>
+    <p v-if="canImport && packs && packs.every((p) => p.isBuiltin)" class="muted">從另一個資料夾匯入儀式、牌組、選牌規則與牌陣，之後可以更新。</p>
     <article v-for="p in packs" :key="p.id" :aria-label="p.title">
       <div class="row">
-        <div class="name"><strong>{{ p.title }}</strong><small>{{ p.source || '這台電腦還沒有指定來源資料夾。已匯入的內容照常使用，指定後就能更新。' }}</small></div>
+        <div class="name"><strong>{{ p.title }}</strong><small>{{ p.isBuiltin ? '隨 Lunaria 提供的儀式、牌組、牌陣與選牌規則，App 更新後可在這裡取得新內容。' : p.source || '這台電腦還沒有指定來源資料夾。已匯入的內容照常使用，指定後就能更新。' }}</small></div>
         <span v-if="p.version" class="tag">版本 {{ p.version }}</span>
       </div>
       <p v-if="p.missing.length" class="missing">缺少{{ p.missing.map((m) => `「${m.title || m.id}」`).join('、') }}，用到的儀式可能無法開始。</p>
-      <p v-if="latest === p.id" class="muted" role="status">已是最新。來源若是 git repo，先 pull 再檢查。</p>
+      <p v-if="latest === p.id" class="muted" role="status">{{ p.isBuiltin ? '已是最新。' : '已是最新。來源若是 git repo，先 pull 再檢查。' }}</p>
       <div class="actions">
-        <button v-if="p.source" type="button" :disabled="isBusy" @click="open(() => api.checkPack(p.id))">檢查更新</button>
-        <button type="button" :class="{ plain: p.source }" :disabled="isBusy" @click="open(() => api.choosePack(p.id))">{{ p.source ? '更換來源' : '指定來源資料夾' }}</button>
+        <button v-if="p.source || p.isBuiltin" type="button" :disabled="isBusy" @click="open(() => api.checkPack(p.id))">檢查更新</button>
+        <button v-if="canImport && !p.isBuiltin" type="button" :class="{ plain: p.source }" :disabled="isBusy" @click="open(() => api.choosePack(p.id))">{{ p.source ? '更換來源' : '指定來源資料夾' }}</button>
         <button v-if="latest === p.id" type="button" class="plain" @click="inspect(p)">查看內容</button>
       </div>
     </article>

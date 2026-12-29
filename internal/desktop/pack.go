@@ -1,15 +1,18 @@
 package desktop
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/voilelab/lunaria/internal/pack"
 	"github.com/voilelab/lunaria/lunavault"
+	"github.com/voilelab/lunaria/starter"
 )
 
 // PackSummary 是已匯入的內容包。
@@ -19,6 +22,8 @@ type PackSummary struct {
 	Version string             `json:"version"`
 	Source  string             `json:"source"` // 這台電腦還沒指定來源時為空
 	Missing []pack.Requirement `json:"missing"`
+	// IsBuiltin 表示內容隨 App 提供，不需要來源資料夾。
+	IsBuiltin bool `json:"isBuiltin"`
 }
 
 // PackPreview 是匯入或更新前的預覽。Problems 不為空時沒有 Plan。
@@ -43,14 +48,32 @@ func (s *Service) Packs() ([]PackSummary, error) {
 	if err != nil {
 		return nil, err
 	}
+	_ = s.adopt(v) // 寫不進去時只是不列出預設內容，檢查更新時才回報
 	list, err := pack.List(v)
 	out := make([]PackSummary, 0, len(list))
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	for _, p := range list {
-		out = append(out, PackSummary{p.ID, p.Title, p.Version, s.packSources[p.ID], pack.Missing(v, p.Requires)})
+		out = append(out, PackSummary{p.ID, p.Title, p.Version, s.packSources[p.ID], pack.Missing(v, p.Requires), p.ID == starter.PackID})
 	}
+	slices.SortStableFunc(out, func(a, b PackSummary) int { // 預設內容排在最前面
+		return cmp.Compare(b.builtinRank(), a.builtinRank())
+	})
 	return out, err
+}
+
+func (p PackSummary) builtinRank() int {
+	if p.IsBuiltin {
+		return 1
+	}
+	return 0
+}
+
+// adopt 讓既有 Vault 開始追蹤預設內容，已有紀錄時不做任何事。
+func (s *Service) adopt(v *lunavault.Vault) error {
+	s.adoptMu.Lock()
+	defer s.adoptMu.Unlock()
+	return starter.Adopt(v)
 }
 
 // ChoosePack 讓使用者選來源資料夾並產生預覽，取消時回傳 nil。
@@ -66,8 +89,11 @@ func (s *Service) ChoosePack(id string) (*PackPreview, error) {
 	return s.previewPack(dir, id)
 }
 
-// CheckPack 以記住的來源檢查更新。
+// CheckPack 以記住的來源檢查更新，預設內容則與 App 內建的比較。
 func (s *Service) CheckPack(id string) (*PackPreview, error) {
+	if id == starter.PackID {
+		return s.previewBuiltin()
+	}
 	s.mu.RLock()
 	dir := s.packSources[id]
 	s.mu.RUnlock()
@@ -88,6 +114,21 @@ func (s *Service) RetryPack() (*PackPreview, error) {
 	return s.previewPack(p.dir, p.id)
 }
 
+func (s *Service) previewBuiltin() (*PackPreview, error) {
+	v, err := s.current()
+	if err != nil {
+		return nil, err
+	}
+	if err := s.adopt(v); err != nil {
+		return nil, err
+	}
+	src, err := starter.Pack()
+	if err != nil {
+		return nil, err
+	}
+	return s.preview(v, src, "", src.ID)
+}
+
 func (s *Service) previewPack(dir, id string) (*PackPreview, error) {
 	v, err := s.current()
 	if err != nil {
@@ -103,9 +144,24 @@ func (s *Service) previewPack(dir, id string) (*PackPreview, error) {
 	if err != nil {
 		return nil, err
 	}
+	if src.ID == starter.PackID {
+		return nil, fmt.Errorf("%s 的 id 不能用 %s，這是預設內容的 ID", pack.ManifestFile, src.ID)
+	}
 	if id != "" && src.ID != id {
 		return nil, fmt.Errorf("這個資料夾是「%s」，不是要更新的內容包", src.Title)
 	}
+	if err := s.adopt(v); err != nil { // 先記錄預設內容，才知道哪些已有人管理
+		return nil, err
+	}
+	out, err := s.preview(v, src, dir, id)
+	if err == nil && out.Plan != nil && out.Plan.IsInstalled {
+		return out, s.rememberPack(src.ID, dir)
+	}
+	return out, err
+}
+
+func (s *Service) preview(v *lunavault.Vault, src *pack.Source, dir, id string) (*PackPreview, error) {
+	var err error
 	out := &PackPreview{Title: src.Title, Source: dir, Problems: src.Problems}
 	if len(src.Problems) == 0 {
 		if out.Plan, err = pack.NewPlan(v, src); err != nil {
@@ -115,9 +171,6 @@ func (s *Service) previewPack(dir, id string) (*PackPreview, error) {
 	s.mu.Lock()
 	s.pending = &pendingPack{v, dir, id, out.Plan}
 	s.mu.Unlock()
-	if out.Plan != nil && out.Plan.IsInstalled {
-		return out, s.rememberPack(src.ID, dir)
-	}
 	return out, nil
 }
 
@@ -173,7 +226,11 @@ func (s *Service) ApplyPack(take []lunavault.Ref) ([]pack.Skipped, error) {
 	s.pending = nil
 	s.mu.Unlock()
 	skipped, err := p.plan.Apply(p.vault, take)
-	return skipped, errors.Join(err, p.vault.Rescan(), s.rememberPack(p.plan.Pack.ID, p.dir))
+	err = errors.Join(err, p.vault.Rescan())
+	if p.dir != "" { // 預設內容沒有來源資料夾
+		err = errors.Join(err, s.rememberPack(p.plan.Pack.ID, p.dir))
+	}
+	return skipped, err
 }
 
 // rememberPack 記住來源位置。位置因電腦而異，不寫進 Vault。

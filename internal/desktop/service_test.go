@@ -272,7 +272,7 @@ func TestPackSourceIsRemembered(t *testing.T) {
 	}
 
 	again := start(t, opts)
-	if list, err := again.Packs(); err != nil || len(list) != 1 || list[0].Source != src {
+	if list, err := again.Packs(); err != nil || len(list) != 2 || !list[0].IsBuiltin || list[1].Source != src {
 		t.Fatalf("%+v %v", list, err)
 	}
 	if p, err := again.CheckPack("example"); err != nil || p.Plan.HasChanges {
@@ -287,5 +287,32 @@ func TestPackSourceIsRemembered(t *testing.T) {
 	}
 	if _, err := again.ApplyPack(nil); err == nil {
 		t.Fatal("有問題的來源不能套用")
+	}
+}
+
+func TestBuiltinPack(t *testing.T) {
+	dir, err := starter.Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := t.TempDir()
+	write(t, filepath.Join(src, "lunaria-pack.json"), `{"schema":1,"id":"lunaria","title":"冒用"}`)
+	s := start(t, Options{VaultPath: dir, PickFolder: func(string, string, bool) (string, error) { return src, nil }})
+	if _, err := s.ChoosePack(""); err == nil {
+		t.Fatal("預設內容的 ID 不能用來匯入")
+	}
+	spread := lunavault.Ref{Kind: lunavault.KindSpread, ID: "spread-1"}
+	if err := s.Delete(spread); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.CheckPack(starter.PackID)
+	if err != nil || !p.Plan.IsInstalled || p.Plan.HasChanges {
+		t.Fatalf("%+v %v", p, err)
+	}
+	if skipped, err := s.ApplyPack([]lunavault.Ref{spread}); err != nil || len(skipped) > 0 {
+		t.Fatalf("%+v %v", skipped, err)
+	}
+	if _, err := s.vault.Spread("spread-1"); err != nil {
+		t.Fatalf("沒有還原：%v", err)
 	}
 }

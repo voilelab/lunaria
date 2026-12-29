@@ -37,7 +37,7 @@ const tuning = ref<{ scope: Scope; id: string; title: string }>()
       <button v-if="isFolder" type="button" :disabled="store.isBusy" @click="rescan">重新掃描</button>
     </div>
   </section>
-  <PackSection v-if="store.vault && canPickFolder" />
+  <PackSection v-if="store.vault" :can-import="canPickFolder" />
   <section v-if="store.vault" class="paper">
     <h2>練習偏好</h2>
     <p class="muted">個別儀式的偏好在該儀式的頁面設定。</p>

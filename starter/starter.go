@@ -59,6 +59,9 @@ func Create(parent string) (_ string, err error) {
 	if err := addImages(tmp); err != nil {
 		return "", err
 	}
+	if err := record(tmp); err != nil {
+		return "", err
+	}
 	if err := os.Chmod(tmp, 0o755); err != nil {
 		return "", err
 	}

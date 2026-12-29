@@ -26,6 +26,7 @@ test('匯入內容包，更新時保留自己的修改', async ({ page }) => {
   await page.goto('/#/settings')
   const section = page.getByRole('region', { name: '內容包' })
   await section.getByRole('button', { name: '匯入內容包' }).click()
+  const article = section.getByRole('article', { name: '範例課程' })
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('無法匯入「範例課程」')
   await expect(dialog).toContainText('壞掉.md')
@@ -38,14 +39,14 @@ test('匯入內容包，更新時保留自己的修改', async ({ page }) => {
   await expect(section).toContainText('已匯入「範例課程」')
   await expect(section).toContainText('版本 1.0')
 
-  await section.getByRole('button', { name: '檢查更新' }).click()
+  await article.getByRole('button', { name: '檢查更新' }).click()
   await expect(section).toContainText('已是最新')
 
   write(vault + '儀式/範例課程/晨間.md', ritual('example-a', '晨間', '我的說明'))
   write(source + '儀式/範例課程/晨間.md', ritual('example-a', '晨間', '新的說明'))
   rmSync(source + '儀式/範例課程/夜間.md')
   write(source + 'lunaria-pack.json', manifest('1.1'))
-  await section.getByRole('button', { name: '檢查更新' }).click()
+  await article.getByRole('button', { name: '檢查更新' }).click()
   await expect(dialog).toContainText('版本 1.0 → 1.1')
   await expect(dialog.getByRole('region', { name: '移除' })).toContainText('夜間')
   const conflict = dialog.getByRole('group', { name: '晨間' })
@@ -57,7 +58,7 @@ test('匯入內容包，更新時保留自己的修改', async ({ page }) => {
 
   // 刪除後不會加回來，但可以還原
   rmSync(vault + '儀式/範例課程/晨間.md')
-  await section.getByRole('button', { name: '檢查更新' }).click()
+  await article.getByRole('button', { name: '檢查更新' }).click()
   await expect(section).toContainText('已是最新')
   await section.getByRole('button', { name: '查看內容' }).click()
   await dialog.getByLabel('你刪除過，還原它').check()
@@ -130,4 +131,23 @@ test('兩個內容包有相同內容時，由先匯入的管理，也能接手',
   await dialog.getByRole('button', { name: '匯入', exact: true }).click()
   await expect(section).toContainText('已匯入「後匯入」')
   expect(readFileSync(vault + path, 'utf8')).toContain('乙的說明')
+})
+
+test('預設內容也是內容包，刪除後可以還原', async ({ page }) => {
+  await page.goto('/#/settings')
+  const builtin = page.getByRole('region', { name: '內容包', exact: true }).getByRole('article', { name: 'Lunaria 預設內容' })
+  const dialog = page.getByRole('dialog')
+  const path = vault + '牌陣/六芒星牌陣.md'
+  const original = readFileSync(path, 'utf8')
+  await expect(builtin).toContainText('隨 Lunaria 提供')
+  await expect(builtin.getByRole('button', { name: /來源/ })).toHaveCount(0)
+
+  rmSync(path)
+  await builtin.getByRole('button', { name: '檢查更新' }).click()
+  await expect(builtin).toContainText('已是最新')
+  await builtin.getByRole('button', { name: '查看內容' }).click()
+  await dialog.getByRole('listitem').filter({ hasText: '六芒星牌陣' }).getByLabel('你刪除過，還原它').check()
+  await dialog.getByRole('button', { name: '套用更新' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(readFileSync(path, 'utf8')).toBe(original)
 })

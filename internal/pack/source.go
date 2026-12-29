@@ -49,6 +49,8 @@ type Manifest struct {
 	Title    string        `json:"title"`
 	Version  string        `json:"version,omitempty"` // 只供顯示
 	Requires []Requirement `json:"requires,omitempty"`
+	// Revision 是內建內容包的序號，用來避免舊版 App 蓋回舊內容。匯入的內容包一律為 0。
+	Revision int `json:"revision,omitempty"`
 }
 
 type note struct {
@@ -59,8 +61,9 @@ type note struct {
 }
 
 type image struct {
-	path string
-	data []byte
+	path    string
+	version lunavault.Version
+	read    func() ([]byte, error)
 }
 
 // Source 是讀進記憶體的內容包。Problems 不為空時不能匯入。
@@ -91,12 +94,21 @@ func ReadSource(dir string) (*Source, error) {
 	if err := s.readManifest(d); err != nil {
 		return nil, err
 	}
+	s.Revision = 0
+	if err := s.scan(d.FS(), true); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+// scan 讀取所有筆記，hasImages 時也讀取它們引用的圖片。
+func (s *Source) scan(files fs.FS, hasImages bool) error {
 	bad := func(p string, code lunavault.ProblemCode, message string) {
 		s.Problems = append(s.Problems, lunavault.Problem{Path: p, Code: code, Message: message})
 	}
 	first := map[lunavault.Ref]string{}
 	imageSizes := map[string]int64{}
-	err = fs.WalkDir(d.FS(), ".", func(p string, e fs.DirEntry, err error) error {
+	err := fs.WalkDir(files, ".", func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -122,7 +134,7 @@ func ReadSource(dir string) (*Source, error) {
 			bad(p, lunavault.ProblemUnreadable, "檔案超過 1 MB")
 			return nil
 		}
-		data, _, err := d.Read(p)
+		data, err := fs.ReadFile(files, p)
 		if err != nil {
 			return err
 		}
@@ -152,20 +164,23 @@ func ReadSource(dir string) (*Source, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("無法讀取內容包：%w", err)
+		return fmt.Errorf("無法讀取內容包：%w", err)
 	}
 	if len(s.notes) == 0 && len(s.Problems) == 0 {
 		bad(ManifestFile, lunavault.ProblemUnreadable, "內容包裡沒有可匯入的筆記")
 	}
 	slices.SortFunc(s.notes, func(a, b note) int { return cmp.Compare(a.Path, b.Path) })
-	if err := s.readImages(d, imageSizes, bad); err != nil {
-		return nil, fmt.Errorf("無法讀取內容包：%w", err)
+	if !hasImages {
+		return nil
 	}
-	return s, nil
+	if err := s.readImages(files, imageSizes, bad); err != nil {
+		return fmt.Errorf("無法讀取內容包：%w", err)
+	}
+	return nil
 }
 
 // readImages 只讀筆記引用的圖片，README 的截圖等不匯入。
-func (s *Source) readImages(d *safefs.Dir, sizes map[string]int64, bad func(string, lunavault.ProblemCode, string)) error {
+func (s *Source) readImages(files fs.FS, sizes map[string]int64, bad func(string, lunavault.ProblemCode, string)) error {
 	seen := map[string]bool{"": true} // 空字串是外部連結
 	var total int64
 	for _, n := range s.notes {
@@ -186,7 +201,7 @@ func (s *Source) readImages(d *safefs.Dir, sizes map[string]int64, bad func(stri
 			if total += size; total > maxImageTotal {
 				return errors.New("內容包的圖片太多")
 			}
-			data, _, err := d.Read(p)
+			data, err := fs.ReadFile(files, p)
 			if err != nil {
 				return err
 			}
@@ -194,7 +209,7 @@ func (s *Source) readImages(d *safefs.Dir, sizes map[string]int64, bad func(stri
 				bad(p, lunavault.ProblemUnreadable, err.Error())
 				continue
 			}
-			s.images = append(s.images, image{p, data})
+			s.images = append(s.images, image{p, safefs.VersionOf(data), func() ([]byte, error) { return data, nil }})
 		}
 	}
 	slices.SortFunc(s.images, func(a, b image) int { return cmp.Compare(a.path, b.path) })

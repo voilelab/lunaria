@@ -41,7 +41,7 @@ func hasImage(v *lunavault.Vault, p string) bool {
 func compareImage(v *lunavault.Vault, in *Installed, o others, img image, places []place) (Change, error) {
 	ref := lunavault.Ref{Kind: KindImage, ID: img.path}
 	item, isTracked := in.find(ref)
-	c := Change{Ref: ref, Title: path.Base(img.path), Path: img.path, data: img.data, isTracked: isTracked}
+	c := Change{Ref: ref, Title: path.Base(img.path), Path: img.path, image: &img, isTracked: isTracked}
 	var paths []string
 	if isTracked {
 		paths = append(paths, item.Path)
@@ -57,7 +57,7 @@ func compareImage(v *lunavault.Vault, in *Installed, o others, img image, places
 	}
 
 	_, _, mine, err := v.Image(c.Path)
-	theirs := safefs.VersionOf(img.data)
+	theirs := img.version
 	owner := o.owner(ref, c.Path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -172,8 +172,9 @@ func imageUsers(v *lunavault.Vault, changes []Change) (map[string]string, error)
 // Image 讀取預覽中的來源圖片，供衝突時比較。
 func (p *Plan) Image(name string) ([]byte, bool) {
 	for _, c := range p.Changes {
-		if c.Kind == KindImage && c.ID == name && c.data != nil {
-			return c.data, true
+		if c.image != nil && c.ID == name {
+			data, err := c.image.read()
+			return data, err == nil
 		}
 	}
 	return nil, false
