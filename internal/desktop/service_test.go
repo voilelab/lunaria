@@ -368,3 +368,25 @@ func TestPackUpdates(t *testing.T) {
 	}
 	expect() // 來源不見時不打擾
 }
+
+// 以前建立的 Vault 帶有一份動畫，沒改過的要跟著 App 更新。
+func TestCopiedMotionUsesBuiltin(t *testing.T) {
+	old, err := os.ReadFile("testdata/copied-star.json") // 當時複製的內容，不隨內建版本更新
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := newVault(t, "a")
+	p := filepath.Join(dir, "五芒星.json")
+	write(t, p, string(old))
+	s := start(t, Options{VaultPath: dir})
+	if m, err := s.Motion("star"); err != nil || m.Custom != "" || m.Builtin == "" || m.Problem != "" {
+		t.Fatalf("%+v %v", m, err)
+	}
+	if now, err := os.ReadFile(p); err != nil || string(now) != string(old) {
+		t.Fatalf("不該動到檔案：%v", err)
+	}
+	write(t, p, strings.Replace(string(old), `"title": "五芒星"`, `"title": "我的"`, 1))
+	if m, err := s.Motion("star"); err != nil || !strings.Contains(m.Custom, "我的") {
+		t.Fatalf("改過的要照用：%+v %v", m, err)
+	}
+}

@@ -64,7 +64,7 @@ go tool wails3 task test:web
   - `src/motion/`：把動畫 JSON 畫出來。
   - `src/web/`：網頁版的檔案系統、資料夾授權與啟動程式。
 - `web/`：網頁版的 Go 進入點。
-- `starter/`：內嵌的初始 Vault，其中的儀式、牌組、牌陣與選牌規則也是可更新的內容包。改了內容後執行 `go test ./starter -update`，並提交 `revisions/` 的新檔案。網頁版不內嵌牌圖，改為個別下載。
+- `starter/`：內嵌的初始 Vault，其中的儀式、牌組、牌陣與選牌規則也是可更新的內容包。改了內容後執行 `go test ./starter -update`，並提交 `revisions/` 的新檔案。內建動畫在 `motions/`，不複製到 Vault；Vault 裡有相同 `id` 的動畫時優先使用。網頁版不內嵌牌圖，改為個別下載。
 
 ## 圖片來源
 

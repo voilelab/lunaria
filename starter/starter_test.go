@@ -60,14 +60,23 @@ func TestCreateCopiesEverything(t *testing.T) {
 }
 
 func TestMotions(t *testing.T) {
-	vault, _ := fs.Sub(files, FolderName)
-	if _, problems := motion.Scan(vault); len(problems) > 0 {
+	if _, problems := motion.Scan(motionFiles); len(problems) > 0 {
 		t.Fatalf("內建動畫有問題：%+v", problems)
 	}
 	for _, id := range lunavault.MotionActions() {
 		if _, err := Motions().Get(id); err != nil {
 			t.Error(err)
 		}
+	}
+}
+
+func TestMotionsAreNotCopied(t *testing.T) {
+	dir, err := Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, motion.Folder)); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("新 Vault 不該有內建動畫：%v", err)
 	}
 }
 
