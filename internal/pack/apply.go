@@ -97,6 +97,8 @@ func (c Change) apply(v *lunavault.Vault, in *Installed, isTaken bool) error {
 		_, err = v.AddRaw(c.path, c.Ref, c.data)
 	case ActionUpdate:
 		_, err = v.ReplaceRaw(c.Ref, c.version, c.data, false)
+	case ActionMerge:
+		_, err = v.ReplaceRaw(c.Ref, c.version, c.merged, false)
 	case ActionConflict:
 		if isTaken {
 			_, err = v.ReplaceRaw(c.Ref, c.version, c.data, true)

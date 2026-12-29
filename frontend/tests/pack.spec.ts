@@ -223,3 +223,29 @@ test('取消牌組時一併取消卡牌與圖片', async ({ page }) => {
   for (const box of await boxes.all()) await expect(box).toBeChecked()
   await page.getByRole('dialog').getByRole('button', { name: '取消' }).click()
 })
+
+test('兩邊改了卡牌的不同段落時自動合併', async ({ page }) => {
+  rmSync(source, { recursive: true, force: true })
+  write(source + 'lunaria-pack.json', JSON.stringify({ schema: 1, id: 'merge', title: '合併牌組包' }))
+  const folder = '牌組/合併牌組/'
+  const card = (upright: string, notes: string) => `---\nschema: 1\nkind: card\nid: merge-1\ntitle: 合併牌\ndeck_id: merge-deck\ncard_key: merge-1\n---\n\n# 合併牌\n\n## 正位\n\n${upright}\n\n## 我的筆記\n${notes}`
+  write(source + folder + '牌組.md', '---\nschema: 1\nkind: deck\nid: merge-deck\ntitle: 合併牌組\n---\n')
+  write(source + folder + '1.md', card('舊牌義', ''))
+  await page.goto('/#/settings')
+  const section = page.getByRole('region', { name: '內容包', exact: true })
+  const dialog = page.getByRole('dialog')
+  await section.getByRole('button', { name: '匯入內容包' }).click()
+  await dialog.getByRole('button', { name: '匯入', exact: true }).click()
+  await expect(section).toContainText('已匯入「合併牌組包」')
+
+  write(vault + folder + '1.md', card('舊牌義', '\n我的心得\n'))
+  write(source + folder + '1.md', card('新牌義', ''))
+  await section.getByRole('article', { name: '合併牌組包' }).getByRole('button', { name: checkButton }).click()
+  const merged = dialog.getByRole('region', { name: '自動合併' })
+  await expect(merged.getByLabel('合併', { exact: true })).toBeChecked()
+  await merged.getByText('看會改變的段落').click()
+  await expect(merged.locator('pre')).toHaveText(['舊牌義', '新牌義'])
+  await dialog.getByRole('button', { name: '套用更新' }).click()
+  await expect(section).toContainText('已更新「合併牌組包」')
+  expect(readFileSync(vault + folder + '1.md', 'utf8')).toBe(card('新牌義', '\n我的心得\n'))
+})

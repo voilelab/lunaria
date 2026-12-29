@@ -192,6 +192,7 @@ func TestReplacedImageIsRemoved(t *testing.T) {
 	}
 	e.want(imagePath, png("一"))
 
+	e.write(e.src, cardPath, card("fool", "新圖.png", "也改了")) // 同一段都改過才是衝突
 	p = e.plan()
 	e.expect(p, cardRef, ActionConflict)
 	e.expect(p, imageRef, ActionDetach)
