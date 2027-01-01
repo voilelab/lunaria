@@ -1,7 +1,7 @@
 // Dropbox 登入，以 PKCE 取得短效 token，不需要 App secret。
 import { callback, savePending } from './callback'
 
-const APP_KEY = 'APP_KEY_PLACEHOLDER' // 不是機密
+const APP_KEY = 'avz2avjhv3hr1na' // 不是機密
 const SCOPES = 'files.metadata.read files.content.read files.content.write'
 const API = 'https://api.dropboxapi.com'
 
