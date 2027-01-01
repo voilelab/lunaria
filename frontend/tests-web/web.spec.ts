@@ -47,6 +47,15 @@ test('同時只有一個分頁能使用', async ({ page, context }) => {
   await expect(other.getByText('觀測書桌')).toBeVisible()
 })
 
+test('從設定頁開啟 GitHub', async ({ page, context }) => {
+  const url = 'https://github.com/voilelab/lunaria'
+  await context.route(url, (route) => route.fulfill({ body: '' }))
+  await page.goto('/#/settings')
+  const popup = context.waitForEvent('page')
+  await page.getByRole('link', { name: 'GitHub' }).click()
+  await expect(await popup).toHaveURL(url)
+})
+
 /** 瀏覽器內還沒下載的牌圖數。 */
 const missing = (page: Page) => page.evaluate(() => new Promise<number>((done) => {
   indexedDB.open('lunaria').onsuccess = (event) => {

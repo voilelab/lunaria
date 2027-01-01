@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Browser } from '@wailsio/runtime'
 import { computed, ref } from 'vue'
 import { api, isWeb, Scope, webHost } from '../api'
 import PackSection from '../components/PackSection.vue'
@@ -18,6 +19,7 @@ const series = computed(() => {
 })
 const canPickFolder = !isWeb || !!webHost?.canPickFolder
 const isFolder = computed(() => !isWeb || !!webHost?.isFolder(store.vault?.path ?? ''))
+const repo = 'https://github.com/voilelab/lunaria'
 const tuning = ref<{ scope: Scope; id: string; title: string }>()
 </script>
 
@@ -54,11 +56,16 @@ const tuning = ref<{ scope: Scope; id: string; title: string }>()
     <ProblemList :problems="store.vault.problems" show-path />
     <p v-if="!store.vault.problems.length" class="muted">沒有發現問題。</p>
   </section>
+  <section class="paper">
+    <h2>關於</h2>
+    <p>原始碼：<a :href="repo" @click.prevent="Browser.OpenURL(repo)">GitHub</a></p>
+  </section>
 </template>
 
 <style scoped>
 section, .paper { max-width: 720px; margin-bottom: 20px; }
 small { overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+a { color: #80602e; text-decoration: underline; }
 [role='alert'] { color: #91332f; }
 </style>
