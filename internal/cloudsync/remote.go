@@ -11,6 +11,8 @@ var (
 	ErrChanged = errors.New("雲端檔案已變動")
 	// ErrRejected 表示雲端不接受這個檔案，例如檔名不合規定。不影響其他檔案。
 	ErrRejected = errors.New("雲端不接受這個檔案")
+	// ErrUnauthorized 表示授權已過期或被撤銷，需要重新連線。
+	ErrUnauthorized = errors.New("雲端授權已失效，請重新連線")
 )
 
 // File 是雲端上的一個檔案。
