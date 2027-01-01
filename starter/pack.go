@@ -11,6 +11,7 @@ import (
 
 	"github.com/voilelab/lunaria/internal/pack"
 	"github.com/voilelab/lunaria/lunavault"
+	"github.com/voilelab/lunaria/util/safefs"
 )
 
 // PackID 是預設內容的內容包 ID，匯入的內容包不能使用。
@@ -91,3 +92,31 @@ func record(vault string) error {
 		return os.WriteFile(p, data, 0o644)
 	})
 }
+
+// Versions 是各版預設內容的雜湊，用來判斷檔案是否未經修改。
+var Versions = sync.OnceValues(func() (map[lunavault.Version]bool, error) {
+	out := map[lunavault.Version]bool{}
+	n, err := revision()
+	if err != nil {
+		return nil, err
+	}
+	for i := range n {
+		items, err := revisionItems(i + 1)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range items {
+			out[item.Version] = true
+		}
+	}
+	// 日誌範例、說明等不在內容包裡的檔案
+	err = fs.WalkDir(files, ".", func(p string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() {
+			return err
+		}
+		data, err := files.ReadFile(p)
+		out[safefs.VersionOf(data)] = true
+		return err
+	})
+	return out, err
+})

@@ -59,6 +59,7 @@ go tool wails3 task test:web
   - `safefs/`：限制路徑、偵測外部修改、原子寫入。
 - `internal/practice/`：設定繼承、選牌規則、抽牌與統計。
 - `internal/pack/`：匯入與更新另外維護的內容包。
+- `internal/cloudsync/`：與雲端資料夾雙向同步的比對與執行，還沒接上畫面。
 - `internal/desktop/`：提供給畫面的 API 與牌圖。
 - `frontend/`：Vue 畫面。`bindings/` 由 Go 產生，不進版控。
   - `src/motion/`：把動畫 JSON 畫出來。
