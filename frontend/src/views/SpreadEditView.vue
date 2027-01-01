@@ -5,9 +5,11 @@ import { api, errorText, imageUrl, type SpreadEdit } from '../api'
 import ImagePicker from '../components/ImagePicker.vue'
 import LeaveGuard from '../components/LeaveGuard.vue'
 import { useAction } from '../lib/form'
+import { holdSync } from '../sync'
 import { guides } from '../lib/guides'
 
 const props = defineProps<{ id?: string }>()
+holdSync()
 const route = useRoute()
 const router = useRouter()
 

@@ -12,9 +12,11 @@ import { duration, stepLabel } from '../lib/format'
 import { unlockSound } from '../lib/sound'
 import { promptsAt } from '../practice/prompts'
 import { usePractice } from '../practice/session'
+import { holdSync } from '../sync'
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
+holdSync() // 練習中不打擾
 const p = usePractice(props.id)
 const { session, steps, index, step, current, total, isRunning, isTimeUp, isLast, draw, blockedBy, error, saveError, isBusy } = p
 

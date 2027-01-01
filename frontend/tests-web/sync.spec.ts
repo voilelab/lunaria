@@ -15,6 +15,7 @@ class Dropbox {
   tokens = new Set<string>()
   revoked: string[] = []
   logins = 0
+  lists = 0
   isDenied = false
   private rev = 0
   private challenge = ''
@@ -63,6 +64,7 @@ class Dropbox {
           this.revoked.push(token!)
           return json(null)
         case '/files/list_folder':
+          this.lists++
           return json({
             entries: [...this.files.values()].map((f) => ({ '.tag': 'file', name: f.name.split('/').at(-1), path_lower: '/' + f.name.toLowerCase(), rev: f.rev, content_hash: hash(f.data) })),
             cursor: 'x', has_more: false,
@@ -195,6 +197,74 @@ test('授權過期時重新登入，拒絕時說明', async ({ page }) => {
   await click(page, '立即同步')
   await expect(section(page).getByRole('alert')).toHaveText('已取消連線')
   await expect(page).toHaveURL(/\/#\/settings$/)
+})
+
+const notice = (page: Page) => page.getByRole('complementary', { name: '同步提醒' })
+const go = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h }, hash)
+
+async function addReview(page: Page, text: string) {
+  await page.getByLabel('補寫回顧').fill(text)
+  await page.getByRole('button', { name: '加入回顧' }).click()
+}
+
+test('自動上傳修改、檢查雲端，編輯時暫停', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.clock.install()
+  await connect(page)
+  await go(page, '#/journal')
+  await page.getByRole('navigation', { name: '日誌列表' }).getByRole('link', { name: /一日一牌/ }).click()
+  await addReview(page, '自動上傳的字')
+  await expect.poll(() => dropbox.text(ENTRY), { timeout: 15_000 }).toContain('自動上傳的字')
+
+  // 編輯時不更動內容，結束後才同步
+  await page.getByRole('button', { name: '編輯', exact: true }).click()
+  await page.getByLabel('意圖').fill('還沒存的意圖')
+  dropbox.put(ENTRY, dropbox.text(ENTRY)!.replace('傍晚散步時', '雲端的字'))
+  const lists = dropbox.lists
+  await page.clock.fastForward(400_000)
+  await page.waitForTimeout(2_500)
+  expect(dropbox.lists).toBe(lists)
+  await expect(page.getByLabel('意圖')).toHaveValue('還沒存的意圖')
+  await page.getByRole('button', { name: '取消' }).click()
+  await expect(page.getByText('雲端的字')).toBeVisible({ timeout: 15_000 })
+
+  // 更新畫面不會引發下一次同步
+  const settled = dropbox.lists
+  await page.waitForTimeout(8_000)
+  expect(dropbox.lists).toBe(settled)
+
+  // 關閉後不再同步
+  await go(page, '#/settings')
+  await section(page).getByLabel('自動同步').uncheck()
+  await page.clock.fastForward(400_000)
+  await page.waitForTimeout(2_500)
+  expect(dropbox.lists).toBe(settled)
+})
+
+test('自動同步不會自己跳轉登入，衝突時提醒', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.clock.install()
+  await connect(page)
+  await go(page, '#/')
+  await expect(notice(page)).toHaveCount(0)
+  dropbox.tokens.clear()
+  await page.clock.fastForward(400_000)
+  await expect(notice(page)).toContainText('登入 Dropbox', { timeout: 15_000 })
+  expect(dropbox.logins).toBe(1)
+
+  // 重新開啟後也只提醒
+  await page.reload()
+  await notice(page).getByRole('button', { name: '登入' }).click()
+  await expect.poll(() => dropbox.logins).toBe(2)
+  await expect(section(page).getByRole('status')).toContainText('兩邊的內容已經一致')
+
+  await go(page, '#/journal')
+  await page.getByRole('navigation', { name: '日誌列表' }).getByRole('link', { name: /一日一牌/ }).click()
+  dropbox.put(ENTRY, dropbox.text(ENTRY)! + '\n雲端的字\n')
+  await addReview(page, '本機的字')
+  await expect(notice(page)).toContainText('有 1 個檔案兩邊都改過', { timeout: 15_000 })
+  await notice(page).getByRole('link', { name: '前往設定' }).click()
+  await expect(section(page).getByLabel(ENTRY)).toBeVisible()
 })
 
 test('不接受不是自己發起的登入', async ({ page }) => {

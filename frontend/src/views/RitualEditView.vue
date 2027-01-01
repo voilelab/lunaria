@@ -8,8 +8,10 @@ import MotionView from '../components/MotionView.vue'
 import { useAction } from '../lib/form'
 import { duration, motions, stepKinds } from '../lib/format'
 import { useLoad } from '../store'
+import { holdSync } from '../sync'
 
 const props = defineProps<{ id?: string }>()
+holdSync()
 const route = useRoute()
 const router = useRouter()
 

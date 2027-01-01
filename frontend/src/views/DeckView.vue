@@ -8,6 +8,7 @@ import DeleteButton from '../components/DeleteButton.vue'
 import ProblemList from '../components/ProblemList.vue'
 import { useAction } from '../lib/form'
 import { useLoad } from '../store'
+import { holdSync } from '../sync'
 
 const props = defineProps<{ id: string }>()
 const { data: cards, error } = useLoad(() => api.cards(props.id), () => props.id)
@@ -25,6 +26,7 @@ const { isBusy, error: actionError, run } = useAction()
 
 // 勾選啟用範圍
 const enabled = ref<Set<string>>()
+holdSync(() => !!enabled.value)
 const pressed = (c: Card) => (enabled.value ? enabled.value.has(c.id) : c.isEnabled)
 function press(c: Card) {
   if (!enabled.value) selectedId.value = c.id
