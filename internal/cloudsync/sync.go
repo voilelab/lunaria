@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"time"
 
 	"github.com/voilelab/lunaria/lunavault"
 )
@@ -82,7 +83,9 @@ func Sync(ctx context.Context, o Options) (*Result, error) {
 	if err != nil || r.result.NeedsApproval != nil {
 		return r.result, err
 	}
-	err = r.apply(ctx, changes)
+	if err = r.apply(ctx, changes); err == nil {
+		r.state.SyncedAt = time.Now()
+	}
 	err = errors.Join(err, r.state.Save(o.StateDir))
 	if r.result.Downloaded+r.result.Deleted.Local > 0 {
 		err = errors.Join(err, o.Vault.Rescan())

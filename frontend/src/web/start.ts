@@ -2,6 +2,7 @@
 import { objectNames, setTransport } from '@wailsio/runtime'
 import { errorText, setWebHost } from '../api'
 import { addFolder, downloadImages, flush, lastVault, load, putTemp } from './files'
+import { finishLogin, login, logout, returned, session } from './dropbox'
 import * as disk from './folders'
 import { createImages } from './images'
 import '../../web-build/wasm_exec.js'
@@ -82,6 +83,7 @@ async function compile(imports: WebAssembly.Imports, onProgress: (ratio: number)
 
 /** 載入資料並啟動後端，完成後才能呼叫 API。 */
 export async function startWeb(show: (message: string, progress?: number) => void) {
+  const signedIn = finishLogin() // 授權碼很快過期，不等其他步驟
   show('載入中…')
   await lock(() => show('Lunaria 已在另一個分頁開啟，關閉後會在這裡繼續。'))
   show('載入中…', 0)
@@ -117,7 +119,9 @@ export async function startWeb(show: (message: string, progress?: number) => voi
       }
       nextFolder = last
     },
+    cloud: { session, login, returned, logout },
   })
+  await signedIn
   setTransport({
     async call(object, _method, _window, args) {
       if (object === objectNames.Browser) return void window.open(args.url, '_blank', 'noopener')
