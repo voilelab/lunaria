@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"time"
 
 	"github.com/voilelab/lunaria/util/safefs"
 )
@@ -15,6 +16,8 @@ const stateFile = "sync.json"
 type State struct {
 	Account string `json:"account"`
 	Vault   string `json:"vault"`
+	// SyncedAt 是上次完整跑完的時間。
+	SyncedAt time.Time `json:"synced_at"`
 	// Files 是上次同步時各檔案的內容雜湊，以 key 為鍵。
 	Files map[string]string `json:"files"`
 }

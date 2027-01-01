@@ -1,3 +1,4 @@
+import './web/callback' // 要在 router 之前，路由會記住網址的參數
 import { createApp, reactive } from 'vue'
 import { errorText } from './api'
 import App from './App.vue'

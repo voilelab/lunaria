@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { api, isWeb, Scope, webHost } from '../api'
 import PackSection from '../components/PackSection.vue'
 import PreferenceDialog from '../components/PreferenceDialog.vue'
+import SyncSection from '../components/SyncSection.vue'
 import ProblemList from '../components/ProblemList.vue'
 import { chooseVault, createVault, rescan, store, useBrowserVault, useLoad } from '../store'
 
@@ -37,6 +38,7 @@ const tuning = ref<{ scope: Scope; id: string; title: string }>()
       <button v-if="isFolder" type="button" :disabled="store.isBusy" @click="rescan">重新掃描</button>
     </div>
   </section>
+  <SyncSection v-if="store.vault && isWeb && !isFolder" />
   <PackSection v-if="store.vault" :can-import="canPickFolder" />
   <section v-if="store.vault" class="paper">
     <h2>練習偏好</h2>

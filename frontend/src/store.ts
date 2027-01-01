@@ -44,6 +44,8 @@ export const createVault = () => run(api.createVault)
 export const useBrowserVault = () => run(() => { webHost?.useBrowserVault(); return api.chooseVault() })
 export const authorizeVault = () => run(async () => { await webHost?.authorize(); return api.chooseVault() })
 export const rescan = () => run(api.rescan)
+/** 後端已重新掃描時呼叫，只更新畫面。 */
+export const reload = start
 
 /** 內容由 App 自己改過時呼叫，讓各頁重新載入。 */
 export const refresh = () => { state.revision++ }

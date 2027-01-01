@@ -41,6 +41,7 @@ type Service struct {
 	lastError   string
 	packSources map[string]string
 	pending     *pendingPack
+	sync        syncState
 
 	adoptMu sync.Mutex // 同時只補一次預設內容的紀錄
 }

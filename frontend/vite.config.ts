@@ -3,10 +3,17 @@ import { readFileSync, statSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-/** 只有網頁版需要 manifest 與圖示。 */
+// 只能連到自己與 Dropbox，被注入的程式也無法把資料傳到別處
+const csp = [
+  "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:",
+  "connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+].join('; ')
+
+/** 只有網頁版需要 CSP、manifest 與圖示。 */
 const webHead: Plugin = {
   name: 'web-head',
   transformIndexHtml: () => [
+    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: csp }, injectTo: 'head-prepend' },
     { tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest' } },
     { tag: 'link', attrs: { rel: 'icon', type: 'image/png', href: './icon-192.png' } },
     { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './apple-touch-icon.png' } },

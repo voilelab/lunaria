@@ -1,12 +1,13 @@
 import * as Service from '../bindings/github.com/voilelab/lunaria/internal/desktop/service'
-import type { Choice, DeckSummary, EntrySummary, FinishRequest, ManualEntry, MotionSource, PackPreview, PackSummary, PreferenceEdit, Preparation, Session, StartRequest, State } from '../bindings/github.com/voilelab/lunaria/internal/desktop/models'
+import type { Choice, DeckSummary, EntrySummary, FinishRequest, ManualEntry, MotionSource, PackPreview, PackSummary, PreferenceEdit, Preparation, Session, StartRequest, State, SyncReport, SyncRequest, SyncStatus } from '../bindings/github.com/voilelab/lunaria/internal/desktop/models'
 import { Action, type Change, type Plan, type Skipped } from '../bindings/github.com/voilelab/lunaria/internal/pack/models'
+import type { Choice as SyncChoice, Conflict, Deletes, Result as SyncResult } from '../bindings/github.com/voilelab/lunaria/internal/cloudsync/models'
 import type { Count, Settings, Stats, Uses } from '../bindings/github.com/voilelab/lunaria/internal/practice/models'
 import { Kind, Overrides, Scope, StepKind } from '../bindings/github.com/voilelab/lunaria/lunavault/models'
 import type { Arcanum, Card, CardPatch, Deck, Draw, DrawnCard, Entry, EntryPatch, Hit, Progress, Prompt, Ref, Ritual, RitualEdit, Rule, Slot, Spread, SpreadEdit, Step, StepEdit, StepStatus, Usage } from '../bindings/github.com/voilelab/lunaria/lunavault/models'
 
 export { Action, Kind, Overrides, Scope, StepKind }
-export type { Arcanum, Card, CardPatch, Change, Choice, Count, Deck, DeckSummary, Draw, DrawnCard, Entry, EntryPatch, EntrySummary, FinishRequest, Hit, ManualEntry, MotionSource, PackPreview, PackSummary, Plan, PreferenceEdit, Preparation, Progress, Prompt, Ref, Ritual, RitualEdit, Rule, Session, Settings, Skipped, Slot, Spread, SpreadEdit, StartRequest, State, Stats, Step, StepEdit, StepStatus, Usage, Uses }
+export type { Arcanum, Card, CardPatch, Change, Choice, Conflict, Count, Deck, DeckSummary, Deletes, Draw, DrawnCard, Entry, EntryPatch, EntrySummary, FinishRequest, Hit, ManualEntry, MotionSource, PackPreview, PackSummary, Plan, PreferenceEdit, Preparation, Progress, Prompt, Ref, Ritual, RitualEdit, Rule, Session, Settings, Skipped, Slot, Spread, SpreadEdit, StartRequest, State, Stats, Step, StepEdit, StepStatus, SyncChoice, SyncReport, SyncRequest, SyncResult, SyncStatus, Usage, Uses }
 
 // Go 的指標在產生的型別中可能為 null，實際上成功時一定有值
 const all = <T>(list: (T | null)[]) => list.filter((item): item is T => item !== null)
@@ -18,6 +19,14 @@ const one = <T>(item: T | null) => {
 /** 網頁版：資料存在瀏覽器，不能選資料夾。 */
 export const isWeb = import.meta.env.MODE === 'web'
 
+/** 雲端登入。token 只放在記憶體，重新開啟網頁後要再登入。 */
+export interface Cloud {
+  session: () => { account: string; token: string } | undefined
+  login: () => Promise<void> // 離開目前的頁面
+  returned: () => { error: string } | undefined // 剛從登入頁回來時有值，只回傳一次
+  logout: () => Promise<void>
+}
+
 /** 瀏覽器才有的功能，由 web/start 設定，桌面版沒有。 */
 export interface WebHost {
   canPickFolder: boolean
@@ -28,6 +37,7 @@ export interface WebHost {
   onPreview: () => void
   useBrowserVault: () => void // 讓下一次選資料夾直接採用瀏覽器內的 Vault
   authorize: () => Promise<void> // 重新授權，並讓下一次選資料夾採用同一個
+  cloud: Cloud
 }
 export let webHost: WebHost | undefined
 export const setWebHost = (host: WebHost) => { webHost = host }
@@ -97,6 +107,11 @@ export const api = {
   packUpdates: () => Service.PackUpdates(),
   dismissPack: () => Service.DismissPack(),
   setPackPaused: (id: string, isPaused: boolean) => Service.SetPackPaused(id, isPaused),
+
+  sync: (request: SyncRequest) => Service.Sync(request),
+  syncStatus: () => Service.SyncStatus(),
+  cancelSync: () => Service.CancelSync(),
+  forgetSync: () => Service.ForgetSync(),
 }
 
 /** 後端錯誤轉成可顯示的文字。 */

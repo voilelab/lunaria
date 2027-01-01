@@ -46,6 +46,8 @@ go tool wails3 task test:web
 
 支援 File System Access API 的瀏覽器（Chrome、Edge）可以在設定頁授權資料夾，直接讀寫磁碟上的 Vault，也能匯入內容包。重新開啟瀏覽器後可能要再按一次允許。其他瀏覽器只能用瀏覽器內的 Vault。
 
+瀏覽器內的 Vault 可以在設定頁與 Dropbox 手動同步，只能存取「應用程式」資料夾中 Lunaria 自己的部分。檔案維持 Markdown，沒有另外加密。登入資訊只放在記憶體，重新開啟網頁後第一次同步會再跳轉一次。兩邊都改過的檔案由使用者選擇要留哪一份。
+
 可以從瀏覽器安裝成獨立視窗的 App，開過一次後離線也能用；還沒下載完的牌圖要等有網路時補齊。圖示由 `build/icon.svg` 轉出，放在 `frontend/public-web/`。
 
 發布到 GitHub Pages：在 Actions 頁選 **pages**，按 **Run workflow**。第一次發布前，先到 Settings → Pages 把 Source 設成 **GitHub Actions**。
@@ -59,7 +61,7 @@ go tool wails3 task test:web
   - `safefs/`：限制路徑、偵測外部修改、原子寫入。
 - `internal/practice/`：設定繼承、選牌規則、抽牌與統計。
 - `internal/pack/`：匯入與更新另外維護的內容包。
-- `internal/cloudsync/`：與雲端資料夾雙向同步的比對與執行，還沒接上畫面。
+- `internal/cloudsync/`：與雲端資料夾雙向同步的比對與執行。
   - `dropbox/`：呼叫 Dropbox API。
 - `internal/desktop/`：提供給畫面的 API 與牌圖。
 - `frontend/`：Vue 畫面。`bindings/` 由 Go 產生，不進版控。
