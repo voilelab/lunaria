@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, watch } from 'vue'
 import type { SyncChoice } from '../api'
-import { cancelSync, disconnect, openSync, startSync, sync } from '../sync'
+import { cancelSync, disconnect, holdSync, openSync, setAutoSync, startSync, sync } from '../sync'
 
 onMounted(openSync)
 
 const keeps = reactive<Record<string, '' | 'local' | 'cloud'>>({})
 watch(() => sync.result, () => { for (const path in keeps) delete keeps[path] })
 const choices = computed<SyncChoice[]>(() => (sync.result?.conflicts ?? []).filter((c) => keeps[c.path]).map((c) => ({ ...c, keepLocal: keeps[c.path] === 'local' })))
+
+holdSync(() => choices.value.length > 0) // 選到一半時不更新清單
 
 const syncedAt = computed(() => sync.status?.syncedAt && new Date(sync.status.syncedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' }))
 const summary = computed(() => {
@@ -58,6 +60,10 @@ const summary = computed(() => {
         <span v-if="syncedAt" class="muted">上次同步：{{ syncedAt }}</span>
       </div>
     </template>
+    <template v-if="sync.status?.isConnected">
+      <label class="check"><input type="checkbox" :checked="sync.isAuto" @change="setAutoSync(($event.target as HTMLInputElement).checked)" />自動同步</label>
+      <small>{{ sync.isAuto && !sync.isSignedIn ? '需要重新登入，按「立即同步」後就會繼續。' : '網頁開著時，修改後幾秒內會上傳，每 5 分鐘檢查一次雲端。練習與編輯時暫停。' }}</small>
+    </template>
     <div v-if="sync.result?.problems.length" class="ask" role="alert">
       <strong>有檔案無法同步</strong>
       <span v-for="p in sync.result.problems" :key="p.path">{{ p.path }}：{{ p.message }}</span>
@@ -70,5 +76,6 @@ h2, p { margin: 0; }
 section { display: grid; gap: 14px; }
 .done { padding: 10px 14px; background: #e8eef6; border-radius: 9px; font-size: 15px; }
 .ask { display: grid; gap: 8px; padding: 12px 14px; background: #fbeee4; border-radius: 10px; font-size: 15px; overflow-wrap: anywhere; }
+.check { display: flex; align-items: center; gap: 8px; }
 progress { accent-color: var(--ink); }
 </style>

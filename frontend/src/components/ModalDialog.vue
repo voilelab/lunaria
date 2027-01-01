@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { holdSync } from '../sync'
 
 const props = defineProps<{ title: string; closeText?: string; isLocked?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
 onMounted(() => dialog.value?.showModal())
+holdSync()
 const close = () => { if (!props.isLocked) dialog.value?.close() }
 </script>
 

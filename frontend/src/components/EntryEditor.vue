@@ -3,12 +3,14 @@ import { reactive, ref } from 'vue'
 import { api, errorText, type Entry } from '../api'
 import { weathers } from '../lib/format'
 import { refresh } from '../store'
+import { holdSync } from '../sync'
 import MoodInput from './MoodInput.vue'
 
 const props = defineProps<{ entry: Entry }>()
 const emit = defineEmits<{ close: [] }>()
 
-const { weather, moodBefore, moodAfter, intention, execution, feeling, review } = props.entry
+holdSync()
+const { version, weather, moodBefore, moodAfter, intention, execution, feeling, review } = props.entry
 const original = { weather, moodBefore, moodAfter, intention, execution, feeling, review }
 const form = reactive({ ...original })
 const isBusy = ref(false)
@@ -19,7 +21,7 @@ async function save() {
   try {
     // 只送出改過的欄位。以讀取時的版本存檔，外部改過時不覆蓋
     const patch = Object.fromEntries(Object.entries(form).filter(([key, value]) => value !== original[key as keyof typeof original]))
-    if (Object.keys(patch).length) await api.patchEntry(props.entry.id, props.entry.version, patch)
+    if (Object.keys(patch).length) await api.patchEntry(props.entry.id, version, patch)
     refresh()
     emit('close')
   } catch (e) {

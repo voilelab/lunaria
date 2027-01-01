@@ -14,6 +14,8 @@ const (
 	// freeDeletes 是任一邊不必詢問就能刪除的檔案數。
 	freeDeletes = 20
 	saveEvery   = 20
+	// maxBusy 是連續計算的上限。網頁版只有一個執行緒，要讓出時間給畫面。
+	maxBusy = 10 * time.Millisecond
 )
 
 // Options 是一次同步的設定。
@@ -146,9 +148,14 @@ func (r *run) scan(ctx context.Context, skip map[string]bool) (map[string]localF
 	local, problems := group(paths, func(p string) string { return p }, skip)
 	r.result.Problems = append(r.result.Problems, problems...)
 	out := make(map[string]localFile, len(local))
+	rested := time.Now()
 	for k, p := range local {
 		if err := ctx.Err(); err != nil {
 			return nil, err
+		}
+		if time.Since(rested) > maxBusy {
+			time.Sleep(time.Millisecond)
+			rested = time.Now()
 		}
 		data, version, err := r.Vault.ReadFile(p)
 		if err != nil {

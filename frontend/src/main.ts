@@ -5,6 +5,7 @@ import App from './App.vue'
 import LoadingView from './views/LoadingView.vue'
 import { router } from './router'
 import { start } from './store'
+import { startAutoSync } from './sync'
 import './styles/base.css'
 
 async function main() {
@@ -22,6 +23,7 @@ async function main() {
   }
   createApp(App).use(router).mount('#app')
   void start()
+  void startAutoSync()
 }
 
 void main()

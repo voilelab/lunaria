@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import NavRail from './components/NavRail.vue'
+import SyncNotice from './components/SyncNotice.vue'
 import { store } from './store'
 import WelcomeView from './views/WelcomeView.vue'
 </script>
@@ -9,7 +10,10 @@ import WelcomeView from './views/WelcomeView.vue'
     <WelcomeView v-if="!store.vault?.isOpen" />
     <div v-else class="shell" :class="{ focused: $route.meta.isFocused }">
       <NavRail v-if="!$route.meta.isFocused" />
-      <main><RouterView /></main>
+      <main>
+        <SyncNotice v-if="!$route.meta.isFocused && $route.name !== 'settings'" />
+        <RouterView />
+      </main>
     </div>
   </template>
 </template>
