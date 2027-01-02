@@ -17,7 +17,7 @@ interface Host {
   packImage?: (path: string, done: (data: Uint8Array<ArrayBuffer> | null) => void) => void
   ready: () => void
   pickFolder: (isWritable: boolean, done: (path: string, error: string) => void) => void
-  pickFiles: (accept: string, isMultiple: boolean, done: (paths: string[]) => void) => void
+  pickFiles: (accept: string, isMultiple: boolean, done: (paths: string[], error: string) => void) => void
 }
 
 /** 同時只讓一個分頁使用，避免互相覆蓋。 */
@@ -56,13 +56,13 @@ async function pickFolder(isWritable: boolean): Promise<string> {
   return path
 }
 
-function pickFiles(accept: string, isMultiple: boolean, done: (paths: string[]) => void) {
+function pickFiles(accept: string, isMultiple: boolean, done: (paths: string[], error: string) => void) {
   const input = document.createElement('input')
   input.type = 'file'
   input.multiple = isMultiple
   input.accept = accept
-  input.onchange = () => putTemp([...input.files ?? []]).then(done, () => done([]))
-  input.oncancel = () => done([])
+  input.onchange = () => putTemp([...input.files ?? []]).then((paths) => done(paths, ''), (error) => done([], errorText(error)))
+  input.oncancel = () => done([], '')
   input.click()
 }
 

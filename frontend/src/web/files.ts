@@ -377,8 +377,9 @@ export async function putTemp(files: File[]): Promise<string[]> {
   discard(PICKED)
   nodes.set(PICKED, newNode(null))
   return Promise.all(files.map(async (file) => {
+    const data = await file.arrayBuffer().catch(() => { throw new Error(`無法讀取「${file.name}」，檔案可能已移動或沒有權限`) })
     const path = `${PICKED}/${file.name}`
-    nodes.set(path, newNode(new Uint8Array(await file.arrayBuffer())))
+    nodes.set(path, newNode(new Uint8Array(data)))
     return path
   }))
 }

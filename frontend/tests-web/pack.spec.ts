@@ -58,6 +58,17 @@ test('上傳 zip 匯入與更新內容包', async ({ page }) => {
   await upload('壞掉.zip', Buffer.from('不是 zip'))
   await expect(dialog.getByRole('alert')).toContainText('這不是 zip 檔')
 
+  // 模擬選取後檔案已不存在
+  await page.evaluate(() => {
+    const original = File.prototype.arrayBuffer
+    File.prototype.arrayBuffer = () => {
+      File.prototype.arrayBuffer = original
+      return Promise.reject(new DOMException('', 'NotFoundError'))
+    }
+  })
+  await upload('不見了.zip', zip(pack('1.0', '慢慢吸氣')))
+  await expect(dialog.getByRole('alert')).toContainText('無法讀取「不見了.zip」')
+
   const nested = Object.fromEntries(Object.entries(pack('1.0', '慢慢吸氣')).map(([path, text]) => [`課程-main/${path}`, text]))
   await upload('課程.zip', zip(nested))
   await expect(dialog).toContainText('版本 1.0 · 課程.zip')

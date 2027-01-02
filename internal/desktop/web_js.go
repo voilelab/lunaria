@@ -132,30 +132,38 @@ func pickFolder(_, _ string, isWritable bool) (string, error) {
 }
 
 func pickImages(string) ([]string, error) {
-	return pickFiles(".png,.jpg,.jpeg,.webp,.gif", true), nil
+	return pickFiles(".png,.jpg,.jpeg,.webp,.gif", true)
 }
 
 func pickZip(string) (string, []byte, error) {
-	paths := pickFiles(".zip", false)
-	if len(paths) == 0 {
-		return "", nil, nil
+	paths, err := pickFiles(".zip", false)
+	if err != nil || len(paths) == 0 {
+		return "", nil, err
 	}
 	data, err := os.ReadFile(paths[0])
 	return filepath.Base(paths[0]), data, errors.Join(err, os.Remove(paths[0])) // 不占著記憶體
 }
 
 // pickFiles 由畫面選檔並放進暫存資料夾，回傳路徑。
-func pickFiles(accept string, isMultiple bool) []string {
-	c := make(chan []string, 1)
+func pickFiles(accept string, isMultiple bool) ([]string, error) {
+	type result struct {
+		paths   []string
+		message string
+	}
+	c := make(chan result, 1)
 	done := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		paths := make([]string, args[0].Length())
 		for i := range paths {
 			paths[i] = args[0].Index(i).String()
 		}
-		c <- paths
+		c <- result{paths, args[1].String()}
 		return nil
 	})
 	defer done.Release()
 	js.Global().Get("lunaria").Call("pickFiles", accept, isMultiple, done)
-	return <-c
+	r := <-c
+	if r.message != "" {
+		return nil, errors.New(r.message)
+	}
+	return r.paths, nil
 }
