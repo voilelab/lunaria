@@ -38,6 +38,17 @@ func main() {
 				AddFilter("圖片", "*.png;*.jpg;*.jpeg;*.webp;*.gif").
 				PromptForMultipleSelection()
 		},
+		PickArchive: func(title string) (string, []byte, error) {
+			p, err := app.Dialog.OpenFile().
+				CanChooseFiles(true).SetTitle(title).SetMessage(title).SetButtonText("選擇").
+				AddFilter("ZIP、tar.gz", "*.zip;*.tar.gz;*.tgz").
+				PromptForSingleSelection()
+			if err != nil || p == "" {
+				return "", nil, err
+			}
+			data, err := os.ReadFile(p)
+			return filepath.Base(p), data, err
+		},
 	})
 	app = application.New(application.Options{
 		Name:        "Lunaria",

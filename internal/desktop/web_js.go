@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"os"
+	"path/filepath"
 	"reflect"
 	"syscall/js"
 )
@@ -12,9 +14,10 @@ import (
 // RunWeb 在瀏覽器中提供 API，檔案系統由 frontend/src/web 模擬。不會返回。
 func RunWeb() {
 	s := New(Options{
-		ConfigDir:  "/config",
-		PickFolder: func(string, string, bool) (string, error) { return "/", nil }, // 初始 Vault 存在瀏覽器裡
-		PickImages: pickImages,
+		ConfigDir:   "/config",
+		PickFolder:  func(string, string, bool) (string, error) { return "/", nil }, // 初始 Vault 存在瀏覽器裡
+		PickImages:  pickImages,
+		PickArchive: pickArchive,
 	})
 	s.start()
 	if st := s.State(); !st.IsOpen && st.Error == "" { // 第一次開啟
@@ -128,18 +131,39 @@ func pickFolder(_, _ string, isWritable bool) (string, error) {
 	return r.path, nil
 }
 
-// pickImages 由畫面選檔並放進暫存資料夾，回傳路徑。
 func pickImages(string) ([]string, error) {
-	c := make(chan []string, 1)
+	return pickFiles(".png,.jpg,.jpeg,.webp,.gif", true)
+}
+
+func pickArchive(string) (string, []byte, error) {
+	paths, err := pickFiles(".zip,.tgz,.gz", false)
+	if err != nil || len(paths) == 0 {
+		return "", nil, err
+	}
+	data, err := os.ReadFile(paths[0])
+	return filepath.Base(paths[0]), data, errors.Join(err, os.Remove(paths[0])) // 不占著記憶體
+}
+
+// pickFiles 由畫面選檔並放進暫存資料夾，回傳路徑。
+func pickFiles(accept string, isMultiple bool) ([]string, error) {
+	type result struct {
+		paths   []string
+		message string
+	}
+	c := make(chan result, 1)
 	done := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		paths := make([]string, args[0].Length())
 		for i := range paths {
 			paths[i] = args[0].Index(i).String()
 		}
-		c <- paths
+		c <- result{paths, args[1].String()}
 		return nil
 	})
 	defer done.Release()
-	js.Global().Get("lunaria").Call("pickImages", done)
-	return <-c, nil
+	js.Global().Get("lunaria").Call("pickFiles", accept, isMultiple, done)
+	r := <-c
+	if r.message != "" {
+		return nil, errors.New(r.message)
+	}
+	return r.paths, nil
 }

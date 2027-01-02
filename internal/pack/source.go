@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"path"
 	"regexp"
@@ -25,10 +26,11 @@ const (
 	maxFiles      = 5000
 	maxImageSize  = 40 << 20
 	maxImageTotal = 512 << 20
+	maxNoteTotal  = 64 << 20
 )
 
-// ErrNotPack 表示資料夾不是內容包。
-var ErrNotPack = errors.New("這個資料夾不是內容包")
+// ErrNotPack 表示來源不是內容包。
+var ErrNotPack = errors.New("這不是內容包")
 
 // KindImage 是筆記引用的圖片。圖片沒有 ID，以來源內的路徑代替。
 const KindImage lunavault.Kind = "image"
@@ -80,7 +82,7 @@ type Source struct {
 // 也用作資料夾名稱，所以限制字元。
 var validID = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 
-// ReadSource 讀取並檢查整個內容包。內容視為不可信。
+// ReadSource 讀取並檢查整個資料夾的內容包。內容視為不可信。
 func ReadSource(dir string) (*Source, error) {
 	d, err := safefs.Open(dir)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -90,12 +92,16 @@ func ReadSource(dir string) (*Source, error) {
 		return nil, err
 	}
 	defer d.Close()
+	return read(d.FS())
+}
+
+func read(files fs.FS) (*Source, error) {
 	s := &Source{}
-	if err := s.readManifest(d); err != nil {
+	if err := s.readManifest(files); err != nil {
 		return nil, err
 	}
 	s.Revision = 0
-	if err := s.scan(d.FS(), true); err != nil {
+	if err := s.scan(files, true); err != nil {
 		return nil, err
 	}
 	return s, nil
@@ -108,6 +114,7 @@ func (s *Source) scan(files fs.FS, hasImages bool) error {
 	}
 	first := map[lunavault.Ref]string{}
 	imageSizes := map[string]int64{}
+	var total int
 	err := fs.WalkDir(files, ".", func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -134,9 +141,12 @@ func (s *Source) scan(files fs.FS, hasImages bool) error {
 			bad(p, lunavault.ProblemUnreadable, "檔案超過 1 MB")
 			return nil
 		}
-		data, err := fs.ReadFile(files, p)
+		data, err := readFile(files, p, maxFileSize)
 		if err != nil {
 			return err
+		}
+		if total += len(data); total > maxNoteTotal {
+			return errors.New("內容包的筆記太多")
 		}
 		m, problems := lunavault.Inspect(p, data)
 		if m != nil && !slices.Contains(supported, m.Kind) {
@@ -201,7 +211,7 @@ func (s *Source) readImages(files fs.FS, sizes map[string]int64, bad func(string
 			if total += size; total > maxImageTotal {
 				return errors.New("內容包的圖片太多")
 			}
-			data, err := fs.ReadFile(files, p)
+			data, err := readFile(files, p, size)
 			if err != nil {
 				return err
 			}
@@ -216,18 +226,38 @@ func (s *Source) readImages(files fs.FS, sizes map[string]int64, bad func(string
 	return nil
 }
 
-func (s *Source) readManifest(d *safefs.Dir) error {
-	info, err := fs.Stat(d.FS(), ManifestFile)
+// readFile 最多讀 limit 位元組。壓縮檔標示的大小可能不實。
+func readFile(files fs.FS, p string, limit int64) ([]byte, error) {
+	f, err := files.Open(p)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, fmt.Errorf("%s：%w", p, err)
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("%s 的大小與標示不符", p)
+	}
+	return data, nil
+}
+
+func (s *Source) readManifest(files fs.FS) error {
+	info, err := fs.Lstat(files, ManifestFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("%w：找不到 %s", ErrNotPack, ManifestFile)
 	}
 	if err != nil {
 		return err
 	}
+	if !info.Mode().IsRegular() { // 不跟隨符號連結
+		return fmt.Errorf("%s 不是一般檔案", ManifestFile)
+	}
 	if info.Size() > maxFileSize {
 		return fmt.Errorf("%s 太大", ManifestFile)
 	}
-	data, _, err := d.Read(ManifestFile)
+	data, err := readFile(files, ManifestFile, maxFileSize)
 	if err != nil {
 		return err
 	}

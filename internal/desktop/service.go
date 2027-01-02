@@ -28,6 +28,8 @@ type Options struct {
 	PickFolder func(title, button string, isWritable bool) (string, error)
 	// PickImages 開啟可複選的圖片對話框，取消時回傳空清單。
 	PickImages func(title string) ([]string, error)
+	// PickArchive 讓使用者選一個 zip 或 tar.gz 檔並讀取內容，取消時 data 為 nil。
+	PickArchive func(title string) (name string, data []byte, err error)
 }
 
 // Service 是畫面使用的 API。
@@ -39,15 +41,19 @@ type Service struct {
 	path        string
 	lastDeck    string
 	lastError   string
-	packSources map[string]string
+	packSources map[string]string // 資料夾或網址
 	pending     *pendingPack
 	sync        syncState
 
 	adoptMu sync.Mutex // 同時只補一次預設內容的紀錄
+
+	http     *http.Client // 下載內容包用
+	remoteMu sync.Mutex   // 背景檢查同時只下載一次
+	checks   map[string]remoteCheck
 }
 
 // New 建立服務。
-func New(opts Options) *Service { return &Service{opts: opts} }
+func New(opts Options) *Service { return &Service{opts: opts, http: http.DefaultClient} }
 
 // State 是目前的 Vault 狀態。
 type State struct {

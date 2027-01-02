@@ -15,7 +15,7 @@ const configFile = "config.json"
 type config struct {
 	LastVault string `json:"last_vault"`
 	LastDeck  string `json:"last_deck,omitempty"` // 未綁定牌組的儀式預選用
-	// PackSources 是各內容包的來源資料夾。
+	// PackSources 是各內容包的來源資料夾或網址。
 	PackSources map[string]string `json:"pack_sources,omitempty"`
 }
 

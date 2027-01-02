@@ -101,6 +101,8 @@ export const api = {
 
   packs: () => Service.Packs(),
   choosePack: (id: string) => previewed(Service.ChoosePack(id)),
+  choosePackArchive: (id: string) => previewed(Service.ChoosePackArchive(id)),
+  fetchPack: (address: string, id: string) => previewed(Service.FetchPack(address, id)),
   checkPack: (id: string) => previewed(Service.CheckPack(id)),
   retryPack: () => previewed(Service.RetryPack()),
   applyPack: (take: Ref[], cancel: Ref[] = []) => Service.ApplyPack(take, cancel),
