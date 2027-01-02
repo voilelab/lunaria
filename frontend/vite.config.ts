@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue'
 // 只能連到自己、Dropbox 與下載內容包用的 GitHub，被注入的程式也無法把資料傳到任意網站
 const csp = [
   "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:",
-  "connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://api.github.com/repos/ https://raw.githubusercontent.com https://*.github.io", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
+  "connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com https://raw.githubusercontent.com https://*.github.io", "object-src 'none'", "base-uri 'none'", "form-action 'none'",
 ].join('; ')
 
 /** 只有網頁版需要 CSP、manifest 與圖示。 */

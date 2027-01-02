@@ -58,7 +58,7 @@ func (p *Plan) Apply(v *lunavault.Vault, take, cancel []lunavault.Ref) ([]Skippe
 	if failed != nil { // 沒有全部完成，不標成新版本
 		next.Version = p.OldVersion
 	} else if len(skipped) == 0 {
-		next.Handled, next.Stamp = p.digest, p.stamp
+		next.Handled = p.digest
 	}
 	if err := next.save(v); err != nil {
 		return skipped, errors.Join(failed, err)

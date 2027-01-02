@@ -14,10 +14,10 @@ import (
 // RunWeb 在瀏覽器中提供 API，檔案系統由 frontend/src/web 模擬。不會返回。
 func RunWeb() {
 	s := New(Options{
-		ConfigDir:  "/config",
-		PickFolder: func(string, string, bool) (string, error) { return "/", nil }, // 初始 Vault 存在瀏覽器裡
-		PickImages: pickImages,
-		PickZip:    pickZip,
+		ConfigDir:   "/config",
+		PickFolder:  func(string, string, bool) (string, error) { return "/", nil }, // 初始 Vault 存在瀏覽器裡
+		PickImages:  pickImages,
+		PickArchive: pickArchive,
 	})
 	s.start()
 	if st := s.State(); !st.IsOpen && st.Error == "" { // 第一次開啟
@@ -135,8 +135,8 @@ func pickImages(string) ([]string, error) {
 	return pickFiles(".png,.jpg,.jpeg,.webp,.gif", true)
 }
 
-func pickZip(string) (string, []byte, error) {
-	paths, err := pickFiles(".zip", false)
+func pickArchive(string) (string, []byte, error) {
+	paths, err := pickFiles(".zip,.tgz,.gz", false)
 	if err != nil || len(paths) == 0 {
 		return "", nil, err
 	}

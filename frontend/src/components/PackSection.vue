@@ -100,7 +100,7 @@ async function setPaused(pack: PackSummary, isPaused: boolean) {
       <strong>有檔案沒有套用，再檢查一次就能處理</strong>
       <span v-for="s in skipped" :key="s.path">{{ s.title }}：{{ s.reason }}</span>
     </div>
-    <p v-if="packs && packs.every((p) => p.isBuiltin)" class="muted">從 zip、網址或資料夾匯入儀式、牌組、選牌規則與牌陣，之後可以更新。</p>
+    <p v-if="packs && packs.every((p) => p.isBuiltin)" class="muted">從壓縮檔、網址或資料夾匯入儀式、牌組、選牌規則與牌陣，之後可以更新。</p>
     <article v-for="p in packs" :key="p.id" :aria-label="p.title">
       <div class="row">
         <div class="name"><strong>{{ p.title }}</strong><small>{{ p.isBuiltin ? '隨 Lunaria 提供的儀式、牌組、牌陣與選牌規則，App 更新後可在這裡取得新內容。' : p.source || '沒有可以檢查的來源。已匯入的內容照常使用，選擇新版的來源就能更新。' }}</small></div>
@@ -122,7 +122,7 @@ async function setPaused(pack: PackSummary, isPaused: boolean) {
       </div>
     </article>
     <PackSourceDialog v-if="target" :title="target.id ? `「${target.title}」的來源` : '匯入內容包'" :address="target.isUrl ? target.source : ''" :can-pick-folder="canPickFolder" :is-busy="isBusy" :error="error"
-      @zip="open(() => api.choosePackZip(target!.id))" @folder="open(() => api.choosePack(target!.id))" @fetch="(address) => open(() => api.fetchPack(address, target!.id))" @close="target = undefined; error = ''" />
+      @archive="open(() => api.choosePackArchive(target!.id))" @folder="open(() => api.choosePack(target!.id))" @fetch="(address) => open(() => api.fetchPack(address, target!.id))" @close="target = undefined; error = ''" />
     <PackDialog v-if="preview" :key="preview.source + !!preview.plan" :preview="preview" @applied="applied" @dismissed="dismissed" @retry="open(api.retryPack)" @choose="chooseSource()" @close="preview = undefined" />
   </section>
 </template>

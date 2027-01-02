@@ -73,7 +73,6 @@ type Source struct {
 	Manifest
 	Problems []lunavault.Problem
 	Ignored  []string // 內容包不支援的筆記
-	Stamp    string   // 網址來源的版本，用來免下載就知道有沒有變動
 
 	notes  []note
 	images []image
@@ -227,7 +226,7 @@ func (s *Source) readImages(files fs.FS, sizes map[string]int64, bad func(string
 	return nil
 }
 
-// readFile 最多讀 limit 位元組。zip 標示的大小可能不實。
+// readFile 最多讀 limit 位元組。壓縮檔標示的大小可能不實。
 func readFile(files fs.FS, p string, limit int64) ([]byte, error) {
 	f, err := files.Open(p)
 	if err != nil {

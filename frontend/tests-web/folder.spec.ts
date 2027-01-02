@@ -145,6 +145,6 @@ test('不支援的瀏覽器不顯示選資料夾', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Vault/ })).toHaveCount(0)
   await expect(page.getByRole('article', { name: 'Lunaria 預設內容' }).getByRole('button', { name: '檢查更新' })).toBeVisible()
   await page.getByRole('button', { name: '匯入內容包' }).click()
-  await expect(page.getByRole('button', { name: '上傳 zip' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '上傳壓縮檔' })).toBeVisible()
   await expect(page.getByRole('button', { name: '選擇資料夾' })).toHaveCount(0)
 })

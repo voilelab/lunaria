@@ -8,8 +8,6 @@ import (
 	"slices"
 	"testing"
 	"time"
-
-	"github.com/voilelab/lunaria/internal/pack/remote"
 )
 
 func packZip(t *testing.T, key string) []byte {
@@ -42,7 +40,7 @@ func TestPackFromURL(t *testing.T) {
 	}))
 	defer server.Close()
 	s := start(t, Options{ConfigDir: t.TempDir(), VaultPath: newVault(t, "a")})
-	s.remote = remote.New(server.Client())
+	s.http = server.Client()
 	address := server.URL + "/p.zip"
 	if p, err := s.FetchPack(address, ""); err != nil || p.Plan == nil || p.Source != address || !p.CanRetry {
 		t.Fatalf("%+v %v", p, err)
@@ -80,23 +78,23 @@ func TestPackFromURL(t *testing.T) {
 	expect(0) // 離線時不打擾
 }
 
-func TestPackFromZip(t *testing.T) {
+func TestPackFromArchive(t *testing.T) {
 	data := packZip(t, "fool")
-	s := start(t, Options{ConfigDir: t.TempDir(), VaultPath: newVault(t, "a"), PickZip: func(string) (string, []byte, error) { return "課程.zip", data, nil }})
-	if p, err := s.ChoosePackZip("other"); err == nil {
+	s := start(t, Options{ConfigDir: t.TempDir(), VaultPath: newVault(t, "a"), PickArchive: func(string) (string, []byte, error) { return "課程.zip", data, nil }})
+	if p, err := s.ChoosePackArchive("other"); err == nil {
 		t.Fatalf("不該接受別的內容包：%+v", p)
 	}
-	if p, err := s.ChoosePackZip(""); err != nil || p.Source != "課程.zip" || p.CanRetry {
+	if p, err := s.ChoosePackArchive(""); err != nil || p.Source != "課程.zip" || p.CanRetry {
 		t.Fatalf("%+v %v", p, err)
 	}
 	if _, err := s.ApplyPack(nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if list, err := s.Packs(); err != nil || len(list) != 2 || list[1].Source != "" {
-		t.Fatalf("zip 不能當成來源：%+v %v", list, err)
+		t.Fatalf("上傳的檔案不能當成來源：%+v %v", list, err)
 	}
 	data = nil
-	if p, err := s.ChoosePackZip(""); err != nil || p != nil {
+	if p, err := s.ChoosePackArchive(""); err != nil || p != nil {
 		t.Fatalf("取消：%+v %v", p, err)
 	}
 }

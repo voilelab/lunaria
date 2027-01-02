@@ -38,10 +38,10 @@ func main() {
 				AddFilter("圖片", "*.png;*.jpg;*.jpeg;*.webp;*.gif").
 				PromptForMultipleSelection()
 		},
-		PickZip: func(title string) (string, []byte, error) {
+		PickArchive: func(title string) (string, []byte, error) {
 			p, err := app.Dialog.OpenFile().
 				CanChooseFiles(true).SetTitle(title).SetMessage(title).SetButtonText("選擇").
-				AddFilter("ZIP", "*.zip").
+				AddFilter("ZIP、tar.gz", "*.zip;*.tar.gz;*.tgz").
 				PromptForSingleSelection()
 			if err != nil || p == "" {
 				return "", nil, err

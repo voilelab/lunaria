@@ -33,7 +33,6 @@ type Installed struct {
 	Items    []Item `json:"items"`
 	Shared   []Item `json:"shared,omitempty"`  // 也有、但由其他內容包管理的物件
 	Handled  string `json:"handled,omitempty"` // 已套用或略過的來源摘要，相同時不再提示
-	Stamp    string `json:"stamp,omitempty"`   // Handled 當時的 Source.Stamp
 	IsPaused bool   `json:"paused,omitempty"`  // 停止追蹤，保留紀錄供之後重新啟用
 }
 

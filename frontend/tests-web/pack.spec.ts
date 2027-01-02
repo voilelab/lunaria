@@ -48,15 +48,15 @@ async function openDialog(page: Page) {
   return { section, dialog: page.getByRole('dialog'), article: section.getByRole('article', { name: '範例課程' }) }
 }
 
-test('上傳 zip 匯入與更新內容包', async ({ page }) => {
+test('上傳壓縮檔匯入與更新內容包', async ({ page }) => {
   const { section, dialog, article } = await openDialog(page)
   const upload = async (name: string, buffer: Buffer) => {
     const chooser = page.waitForEvent('filechooser')
-    await dialog.getByRole('button', { name: '上傳 zip' }).click()
+    await dialog.getByRole('button', { name: '上傳壓縮檔' }).click()
     await (await chooser).setFiles({ name, mimeType: 'application/zip', buffer })
   }
   await upload('壞掉.zip', Buffer.from('不是 zip'))
-  await expect(dialog.getByRole('alert')).toContainText('這不是 zip 檔')
+  await expect(dialog.getByRole('alert')).toContainText('這不是 zip 或 tar.gz 檔')
 
   // 模擬選取後檔案已不存在
   await page.evaluate(() => {
@@ -85,44 +85,30 @@ test('上傳 zip 匯入與更新內容包', async ({ page }) => {
   await expect(page.getByText('慢慢吐氣')).toBeVisible()
 })
 
-test('從 GitHub 匯入內容包，有新 commit 時提示', async ({ page }) => {
-  let commit = 'a'.repeat(40)
-  let files: Record<string, string> = pack('1.0', '慢慢吸氣')
-  let downloads = 0
-  const headers = { 'Access-Control-Allow-Origin': '*' }
-  await page.route('https://api.github.com/repos/example/course/**', (route) => {
-    const path = new URL(route.request().url()).pathname
-    if (path.endsWith('/commits/HEAD')) return route.fulfill({ headers, body: commit })
-    expect(path).toContain('/git/trees/' + commit)
-    return route.fulfill({ headers, json: { tree: Object.entries(files).map(([path, text]) => ({ path, mode: '100644', type: 'blob', size: Buffer.byteLength(text) })) } })
-  })
-  await page.route('https://raw.githubusercontent.com/example/course/**', (route) => {
-    downloads++
-    const path = decodeURIComponent(new URL(route.request().url()).pathname).replace(`/example/course/${commit}/`, '')
-    return route.fulfill(path in files ? { headers, body: files[path] } : { headers, status: 404 })
-  })
+test('從網址匯入內容包，有新版時提示', async ({ page }) => {
+  let body = zip(pack('1.0', '慢慢吸氣'))
+  await page.route('https://raw.githubusercontent.com/example/course/main/pack.zip', (route) => route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body }))
 
   const { section, dialog, article } = await openDialog(page)
   const address = dialog.getByLabel('網址')
   const fetchPack = dialog.getByRole('button', { name: '從網址取得' })
   await address.fill('https://example.com/pack.zip') // CSP 不允許
   await fetchPack.click()
-  await expect(dialog.getByRole('alert')).toContainText('先下載 zip 再上傳')
+  await expect(dialog.getByRole('alert')).toContainText('先下載再上傳')
   await address.fill('github.com/example/course')
   await fetchPack.click()
+  await expect(dialog.getByRole('alert')).toContainText('請改貼 zip 或 tar.gz')
+  await address.fill('github.com/example/course/blob/main/pack.zip')
+  await fetchPack.click()
   await dialog.getByRole('button', { name: '匯入', exact: true }).click()
-  await expect(article).toContainText('https://github.com/example/course')
+  await expect(article).toContainText('https://raw.githubusercontent.com/example/course/main/pack.zip')
 
-  // 沒有新 commit 時不下載檔案
-  const before = downloads
-  const checked = page.waitForResponse(/commits\/HEAD/)
+  const checked = page.waitForResponse(/pack\.zip/)
   await page.reload()
   await checked
   await expect(article.getByRole('button', { name: '檢查更新' })).toBeVisible()
-  expect(downloads).toBe(before)
 
-  commit = 'b'.repeat(40)
-  files = pack('1.1', '慢慢吐氣')
+  body = zip(pack('1.1', '慢慢吐氣'))
   await page.reload()
   await article.getByRole('button', { name: '查看更新' }).click()
   await dialog.getByRole('button', { name: '套用更新' }).click()

@@ -21,7 +21,7 @@ type PackSummary struct {
 	ID      string             `json:"id"`
 	Title   string             `json:"title"`
 	Version string             `json:"version"`
-	Source  string             `json:"source"` // 資料夾或網址。從 zip 匯入或這台電腦還沒指定時為空
+	Source  string             `json:"source"` // 資料夾或網址。從壓縮檔匯入或這台電腦還沒指定時為空
 	Missing []pack.Requirement `json:"missing"`
 	IsURL   bool               `json:"isUrl"`
 	// IsBuiltin 表示內容隨 App 提供，不需要來源。
@@ -32,7 +32,7 @@ type PackSummary struct {
 // PackPreview 是匯入或更新前的預覽。Problems 不為空時沒有 Plan。
 type PackPreview struct {
 	Title    string              `json:"title"`
-	Source   string              `json:"source"` // 顯示用，zip 為檔名
+	Source   string              `json:"source"` // 顯示用，壓縮檔為檔名
 	CanRetry bool                `json:"canRetry"`
 	Plan     *pack.Plan          `json:"plan"`
 	Problems []lunavault.Problem `json:"problems"`
@@ -41,7 +41,7 @@ type PackPreview struct {
 // pendingPack 保留預覽當時的內容，套用時不重讀來源。
 type pendingPack struct {
 	vault  *lunavault.Vault
-	source string // 資料夾或網址，預設內容與 zip 為空
+	source string // 資料夾或網址，預設內容與上傳的壓縮檔為空
 	id     string // 指定某個內容包的來源時才有
 	plan   *pack.Plan
 }
@@ -96,16 +96,16 @@ func (s *Service) ChoosePack(id string) (*PackPreview, error) {
 	return s.previewPack(dir, id)
 }
 
-// ChoosePackZip 讓使用者選 zip 檔並產生預覽，取消時回傳 nil。zip 不會記成來源。
-func (s *Service) ChoosePackZip(id string) (*PackPreview, error) {
+// ChoosePackArchive 讓使用者選壓縮檔並產生預覽，取消時回傳 nil。檔案不會記成來源。
+func (s *Service) ChoosePackArchive(id string) (*PackPreview, error) {
 	if _, err := s.current(); err != nil {
 		return nil, err
 	}
-	name, data, err := s.opts.PickZip("選擇內容包的 zip 檔")
+	name, data, err := s.opts.PickArchive("選擇內容包的 zip 或 tar.gz 檔")
 	if err != nil || data == nil {
 		return nil, err
 	}
-	src, err := pack.ReadZip(data)
+	src, err := pack.ReadArchive(data)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +116,7 @@ func (s *Service) ChoosePackZip(id string) (*PackPreview, error) {
 	return out, err
 }
 
-// FetchPack 從 GitHub repo 或 zip 的網址下載並產生預覽。
+// FetchPack 從 zip 或 tar.gz 的網址下載並產生預覽。
 func (s *Service) FetchPack(address, id string) (*PackPreview, error) {
 	address, err := remote.Normalize(address)
 	if err != nil {
@@ -303,16 +303,13 @@ func (s *Service) PackUpdates() ([]string, error) {
 		if source == "" || in.IsPaused || in.ID == starter.PackID {
 			continue
 		}
-		var src *pack.Source
+		isNew := false
 		if isURL(source) {
-			src, err = s.fetchNew(in, source)
-		} else {
-			src, err = pack.ReadSource(source)
+			isNew = s.hasRemoteUpdate(v, in.ID, source)
+		} else if src, err := pack.ReadSource(source); err == nil {
+			isNew = hasUpdate(v, in.ID, src)
 		}
-		if err != nil || src == nil || src.ID != in.ID || len(src.Problems) > 0 {
-			continue
-		}
-		if ok, _ := pack.HasUpdate(v, src); ok {
+		if isNew {
 			out = append(out, in.ID)
 		}
 	}
