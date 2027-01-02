@@ -33,6 +33,8 @@ export interface WebHost {
   blockedFolder: string // 啟動時還沒有授權的資料夾名稱
   isFolder: (path: string) => boolean
   imageUrl: (path: string) => string
+  imageDownload: { readonly remaining: number; readonly isBusy: boolean } // 內建牌圖的背景下載
+  downloadImages: () => Promise<void>
   onVault: (path: string) => void
   onPreview: () => void
   useBrowserVault: () => void // 讓下一次選資料夾直接採用瀏覽器內的 Vault

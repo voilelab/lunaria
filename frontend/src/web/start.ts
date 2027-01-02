@@ -1,7 +1,7 @@
 // 在瀏覽器中執行 Go 後端，取代 Wails。
 import { objectNames, setTransport } from '@wailsio/runtime'
 import { errorText, setWebHost } from '../api'
-import { addFolder, downloadImages, flush, lastVault, load, putTemp } from './files'
+import { addFolder, downloadImages, flush, imageDownload, lastVault, load, putTemp } from './files'
 import { finishLogin, login, logout, returned, session } from './dropbox'
 import * as disk from './folders'
 import { createImages } from './images'
@@ -102,6 +102,7 @@ export async function startWeb(show: (message: string, progress?: number) => voi
   })
   await flush()
   void downloadImages()
+  window.addEventListener('online', () => void downloadImages())
   void navigator.serviceWorker?.register('./sw.js').catch(() => {}) // 不支援時只是不能離線
 
   const last = lastVault()
@@ -110,6 +111,8 @@ export async function startWeb(show: (message: string, progress?: number) => voi
     canPickFolder: disk.canPick,
     blockedFolder: await disk.blockedName(last),
     isFolder: disk.isMounted,
+    imageDownload,
+    downloadImages,
     useBrowserVault: () => { nextFolder = BROWSER_VAULT },
     async authorize() {
       try {

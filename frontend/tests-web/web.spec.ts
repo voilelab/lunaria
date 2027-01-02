@@ -91,6 +91,42 @@ test('牌圖下載失敗時仍能進入，下次啟動補齊', async ({ page }) 
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
 })
 
+const CARD = /\/\d\d-.*\.webp/
+
+test('背景下載不擋住畫面上的牌圖，並顯示剩餘張數', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((done) => { release = done })
+  let fetching = 0
+  await page.route(CARD, async (route) => {
+    if (route.request().resourceType() === 'fetch') {
+      fetching++
+      await held
+    }
+    await route.continue()
+  })
+  await page.goto('/#/decks/rws')
+  const last = page.locator('.cards img').last()
+  await last.scrollIntoViewIfNeeded()
+  await expect.poll(() => last.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(1)
+  expect(fetching).toBe(4)
+
+  await page.goto('/#/settings')
+  await expect(page.getByText('還有 78 張')).toBeVisible()
+  release()
+  await expect(page.getByText('牌圖下載中')).toBeHidden()
+  expect(await missing(page)).toBe(0)
+})
+
+test('牌圖下載失敗後可以重試', async ({ page }) => {
+  await page.route(CARD, (route) => route.abort())
+  await page.goto('/#/settings')
+  await expect(page.getByText('78 張牌圖沒有下載成功')).toBeVisible()
+  await page.unrouteAll()
+  await page.getByRole('button', { name: '重試' }).click()
+  await expect(page.getByText('沒有下載成功')).toBeHidden()
+  await expect.poll(() => missing(page)).toBe(0)
+})
+
 test('載入時顯示進度，失敗時可以重試', async ({ page }) => {
   let release = () => {}
   const held = new Promise<void>((done) => { release = done })

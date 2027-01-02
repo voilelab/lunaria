@@ -19,6 +19,7 @@ const series = computed(() => {
 })
 const canPickFolder = !isWeb || !!webHost?.canPickFolder
 const isFolder = computed(() => !isWeb || !!webHost?.isFolder(store.vault?.path ?? ''))
+const download = webHost?.imageDownload
 const repo = 'https://github.com/voilelab/lunaria'
 const tuning = ref<{ scope: Scope; id: string; title: string }>()
 </script>
@@ -30,6 +31,10 @@ const tuning = ref<{ scope: Scope; id: string; title: string }>()
     <p><strong>{{ store.vault.name }}</strong><small v-if="!isWeb">{{ store.vault.path }}</small></p>
     <p v-if="isWeb && isFolder" class="muted">直接讀寫這台電腦上的資料夾。</p>
     <p v-else-if="isWeb" class="muted">資料只存在這個瀏覽器，清除網站資料時會一併刪除。{{ canPickFolder ? '也可以改用電腦上的資料夾。' : '用電腦版的 Chrome 或 Edge 可以改用電腦上的資料夾。' }}</p>
+    <p v-if="!isFolder && download?.remaining" role="status">
+      <template v-if="download.isBusy">牌圖下載中，還有 {{ download.remaining }} 張。完成後離線也能看。</template>
+      <template v-else>還有 {{ download.remaining }} 張牌圖沒有下載成功。<button type="button" @click="webHost?.downloadImages()">重試</button></template>
+    </p>
     <p v-if="store.error" role="alert">{{ store.error }}</p>
     <div class="actions">
       <template v-if="canPickFolder">

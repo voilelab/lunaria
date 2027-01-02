@@ -1,5 +1,6 @@
 // 網頁版的檔案系統，介面與 Node 的 fs 相同，供 Go 的 WebAssembly 使用。
 // 一般路徑讀寫都在記憶體，再整批存進 IndexedDB；掛載的資料夾直接讀寫磁碟。
+import { reactive, readonly } from 'vue'
 import * as disk from './folders'
 import { fail, resolve } from './path'
 import { starterImages } from './starter'
@@ -358,16 +359,36 @@ export function flush(): Promise<void> {
   })
 }
 
-/** 在背景下載還缺的牌圖並存檔。失敗的留到下次啟動或用到時再試。 */
+const PARALLEL = 4 // 留頻寬給畫面上正要看的圖
+const unsaved = new Map<string, Node>() // 還沒存進 IndexedDB 的牌圖
+const state = reactive({ remaining: 0, isBusy: false })
+export const imageDownload = readonly(state)
+
+async function saveImage(path: string, node: Node) {
+  await ready(node)
+  if (nodes.get(path) !== node || dirty.has(path)) return // 改過的由 flush 處理
+  const tx = db.transaction(STORE, 'readwrite')
+  tx.objectStore(STORE).put(node.data, path)
+  await finished(tx)
+}
+
+/** 在背景下載還缺的牌圖並存檔。失敗的留到恢復連線、下次啟動或用到時再試。 */
 export async function downloadImages() {
-  await Promise.allSettled([...nodes].map(async ([path, node]) => {
-    if (!node.source || path.startsWith(TEMP + '/')) return
-    await ready(node)
-    if (nodes.get(path) !== node || dirty.has(path)) return // 改過的由 flush 處理
-    const tx = db.transaction(STORE, 'readwrite')
-    tx.objectStore(STORE).put(node.data, path)
-    await finished(tx)
+  if (state.isBusy) return
+  for (const [path, node] of nodes) if (node.source && !path.startsWith(TEMP + '/')) unsaved.set(path, node)
+  state.remaining = unsaved.size
+  state.isBusy = true
+  const queue = [...unsaved].values() // 共用同一個 iterator，每張只處理一次
+  await Promise.all(Array.from({ length: PARALLEL }, async () => {
+    for (const [path, node] of queue) {
+      try {
+        await saveImage(path, node)
+        unsaved.delete(path)
+        state.remaining = unsaved.size
+      } catch { /* 留在 unsaved */ }
+    }
   }))
+  state.isBusy = false
 }
 
 const PICKED = TEMP + '/picked'
