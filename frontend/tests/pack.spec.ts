@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 const vault = fileURLToPath(new URL('../test-results-vault/', import.meta.url))
 const source = fileURLToPath(new URL('../test-results-pack/', import.meta.url)) // 與 serve.mjs 相同
@@ -13,6 +13,11 @@ const ritual = (id: string, title: string, text: string) => `---\nschema: 1\nkin
 const manifest = (version: string) => JSON.stringify({ schema: 1, id: 'example', title: '範例課程', version, requires: [{ kind: 'deck', id: 'nope', title: '練習牌組' }] })
 
 const checkButton = /^(檢查|查看)更新$/ // 背景檢查先發現更新時文字不同
+
+const pickFolder = async (section: Locator) => {
+  await section.getByRole('button', { name: '匯入內容包' }).click()
+  await section.getByRole('button', { name: '選擇資料夾' }).click()
+}
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (e) => { throw e })
@@ -27,7 +32,7 @@ test('匯入內容包，更新時保留自己的修改', async ({ page }) => {
 
   await page.goto('/#/settings')
   const section = page.getByRole('region', { name: '內容包' })
-  await section.getByRole('button', { name: '匯入內容包' }).click()
+  await pickFolder(section)
   const article = section.getByRole('article', { name: '範例課程' })
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('無法匯入「範例課程」')
@@ -84,7 +89,7 @@ test('匯入整副牌組，圖片衝突時並列比較', async ({ page }) => {
 
   await page.goto('/#/settings')
   const section = page.getByRole('region', { name: '內容包' })
-  await section.getByRole('button', { name: '匯入內容包' }).click()
+  await pickFolder(section)
   const dialog = page.getByRole('dialog')
   const added = dialog.getByRole('region', { name: '新增' })
   await expect(added).toContainText('範例牌組')
@@ -119,7 +124,7 @@ test('兩個內容包有相同內容時，由先匯入的管理，也能接手',
     rmSync(source, { recursive: true, force: true })
     write(source + 'lunaria-pack.json', JSON.stringify({ schema: 1, id, title }))
     write(source + path, ritual('example-shared', '共用儀式', text))
-    await section.getByRole('button', { name: '匯入內容包' }).click()
+    await pickFolder(section)
     await expect(dialog).toContainText(`匯入「${title}」`)
   }
   await importPack('first', '先匯入', '甲的說明')
@@ -164,7 +169,7 @@ test('有更新時顯示標記，可以逐項取消、略過與停止追蹤', as
   const article = section.getByRole('article', { name: '提示課程' })
   const dialog = page.getByRole('dialog')
   const dot = page.locator('header').getByRole('img', { name: '有更新' })
-  await section.getByRole('button', { name: '匯入內容包' }).click()
+  await pickFolder(section)
   await dialog.getByRole('button', { name: '匯入', exact: true }).click()
   await expect(article).toBeVisible()
   await expect(article).not.toContainText('有更新')
@@ -213,7 +218,7 @@ test('取消牌組時一併取消卡牌與圖片', async ({ page }) => {
   }
   await page.goto('/#/settings')
   const section = page.getByRole('region', { name: '內容包', exact: true })
-  await section.getByRole('button', { name: '匯入內容包' }).click()
+  await pickFolder(section)
   const boxes = page.getByRole('dialog').getByRole('region', { name: '新增' }).getByRole('checkbox')
   await expect(boxes).toHaveCount(5)
   const deck = page.getByRole('dialog').getByRole('listitem').filter({ hasText: '牽連牌組' }).getByRole('checkbox')
@@ -234,7 +239,7 @@ test('兩邊改了卡牌的不同段落時自動合併', async ({ page }) => {
   await page.goto('/#/settings')
   const section = page.getByRole('region', { name: '內容包', exact: true })
   const dialog = page.getByRole('dialog')
-  await section.getByRole('button', { name: '匯入內容包' }).click()
+  await pickFolder(section)
   await dialog.getByRole('button', { name: '匯入', exact: true }).click()
   await expect(section).toContainText('已匯入「合併牌組包」')
 

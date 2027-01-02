@@ -2,7 +2,7 @@
 
 記錄儀式、抽牌與日誌的網頁 App，在 **[voilelab.github.io/lunaria](https://voilelab.github.io/lunaria/)** 直接使用，不必註冊。資料是 Markdown，放在資料夾時也能用 Obsidian 編輯。
 
-可以依引導執行儀式、抽牌並寫成日誌，中途離開後能接續。牌組、牌陣、選牌規則與儀式都能在 App 內編輯，日誌可搜尋和統計。另一個 repo 維護的儀式與牌組可以做成內容包匯入，之後更新不會蓋掉自己的修改。
+可以依引導執行儀式、抽牌並寫成日誌，中途離開後能接續。牌組、牌陣、選牌規則與儀式都能在 App 內編輯，日誌可搜尋和統計。另一個 repo 維護的儀式與牌組可以做成內容包，從網址或 zip 匯入，之後更新不會蓋掉自己的修改。
 
 | 今日 | 抽牌 |
 |---|---|
@@ -17,7 +17,19 @@
 資料有兩種存放方式：
 
 - **瀏覽器內**：第一次開啟時自動建立。清除網站資料時會一併刪除，可以在設定頁與 Dropbox 同步。
-- **電腦上的資料夾**：需要支援 File System Access API 的瀏覽器（Chrome、Edge），在設定頁授權後直接讀寫，也能匯入內容包。重新開啟瀏覽器後可能要再按一次允許。
+- **電腦上的資料夾**：需要支援 File System Access API 的瀏覽器（Chrome、Edge），在設定頁授權後直接讀寫。重新開啟瀏覽器後可能要再按一次允許。
+
+### 內容包
+
+內容包是含有 `lunaria-pack.json` 的資料夾，在設定頁匯入：
+
+```json
+{ "schema": 1, "id": "my-course", "title": "我的課程", "version": "1.0" }
+```
+
+- **網址**：公開的 GitHub repo，可以指定分支與資料夾（`https://github.com/使用者/repo/tree/main/資料夾`），或 zip 檔。App 會記住網址，開著時不定期連線檢查更新。網頁版只能讀取放在 GitHub repo 或 GitHub Pages 的 zip；Releases 的附件與其他網站要先下載再上傳。
+- **上傳 zip**：說明檔放在最外層或第一層資料夾。更新時再上傳新版。
+- **資料夾**：需要支援 File System Access API 的瀏覽器。
 
 ### Dropbox 同步
 
@@ -74,6 +86,7 @@ go tool wails3 task test:native
   - `safefs/`：限制路徑、偵測外部修改、原子寫入。
 - `internal/practice/`：設定繼承、選牌規則、抽牌與統計。
 - `internal/pack/`：匯入與更新另外維護的內容包。
+  - `remote/`：從 GitHub repo 或 zip 的網址下載。網頁版可連線的網站列在 `frontend/vite.config.ts` 的 CSP。
 - `internal/cloudsync/`：與雲端資料夾雙向同步的比對與執行。
   - `dropbox/`：呼叫 Dropbox API。
 - `internal/desktop/`：提供給畫面的 API 與牌圖。

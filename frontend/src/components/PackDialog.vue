@@ -105,8 +105,8 @@ const dismiss = () => run(async () => {
       <p>修正來源後再試一次。Vault 沒有任何變動。</p>
       <ProblemList :problems="preview.problems" show-path />
       <div class="actions foot">
-        <button type="button" @click="emit('choose')">選擇其他資料夾</button>
-        <button type="button" class="primary" @click="emit('retry')">重新檢查</button>
+        <button type="button" @click="emit('choose')">選擇其他來源</button>
+        <button v-if="preview.canRetry" type="button" class="primary" @click="emit('retry')">重新檢查</button>
       </div>
     </template>
     <template v-else>

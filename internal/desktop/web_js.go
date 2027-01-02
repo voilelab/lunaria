@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"os"
+	"path/filepath"
 	"reflect"
 	"syscall/js"
 )
@@ -15,6 +17,7 @@ func RunWeb() {
 		ConfigDir:  "/config",
 		PickFolder: func(string, string, bool) (string, error) { return "/", nil }, // 初始 Vault 存在瀏覽器裡
 		PickImages: pickImages,
+		PickZip:    pickZip,
 	})
 	s.start()
 	if st := s.State(); !st.IsOpen && st.Error == "" { // 第一次開啟
@@ -128,8 +131,21 @@ func pickFolder(_, _ string, isWritable bool) (string, error) {
 	return r.path, nil
 }
 
-// pickImages 由畫面選檔並放進暫存資料夾，回傳路徑。
 func pickImages(string) ([]string, error) {
+	return pickFiles(".png,.jpg,.jpeg,.webp,.gif", true), nil
+}
+
+func pickZip(string) (string, []byte, error) {
+	paths := pickFiles(".zip", false)
+	if len(paths) == 0 {
+		return "", nil, nil
+	}
+	data, err := os.ReadFile(paths[0])
+	return filepath.Base(paths[0]), data, errors.Join(err, os.Remove(paths[0])) // 不占著記憶體
+}
+
+// pickFiles 由畫面選檔並放進暫存資料夾，回傳路徑。
+func pickFiles(accept string, isMultiple bool) []string {
 	c := make(chan []string, 1)
 	done := js.FuncOf(func(_ js.Value, args []js.Value) any {
 		paths := make([]string, args[0].Length())
@@ -140,6 +156,6 @@ func pickImages(string) ([]string, error) {
 		return nil
 	})
 	defer done.Release()
-	js.Global().Get("lunaria").Call("pickImages", done)
-	return <-c, nil
+	js.Global().Get("lunaria").Call("pickFiles", accept, isMultiple, done)
+	return <-c
 }

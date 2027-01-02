@@ -38,13 +38,16 @@ func HasUpdate(v *lunavault.Vault, s *Source) (bool, error) {
 	return p.HasChanges, nil
 }
 
+// IsHandled 判斷網址來源的這個版本是否已處理過，或不需要檢查。
+func (in *Installed) IsHandled(stamp string) bool { return in.IsPaused || in.Stamp == stamp }
+
 // Dismiss 略過這一版，來源再有變動時才提示。
 func (p *Plan) Dismiss(v *lunavault.Vault) error {
 	in, err := load(v, p.Pack.ID)
 	if err != nil {
 		return err
 	}
-	in.Handled = p.digest
+	in.Handled, in.Stamp = p.digest, p.stamp
 	return in.save(v)
 }
 

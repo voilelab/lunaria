@@ -17,7 +17,7 @@ interface Host {
   packImage?: (path: string, done: (data: Uint8Array<ArrayBuffer> | null) => void) => void
   ready: () => void
   pickFolder: (isWritable: boolean, done: (path: string, error: string) => void) => void
-  pickImages: (done: (paths: string[]) => void) => void
+  pickFiles: (accept: string, isMultiple: boolean, done: (paths: string[]) => void) => void
 }
 
 /** 同時只讓一個分頁使用，避免互相覆蓋。 */
@@ -56,11 +56,11 @@ async function pickFolder(isWritable: boolean): Promise<string> {
   return path
 }
 
-function pickImages(done: (paths: string[]) => void) {
+function pickFiles(accept: string, isMultiple: boolean, done: (paths: string[]) => void) {
   const input = document.createElement('input')
   input.type = 'file'
-  input.multiple = true
-  input.accept = '.png,.jpg,.jpeg,.webp,.gif'
+  input.multiple = isMultiple
+  input.accept = accept
   input.onchange = () => putTemp([...input.files ?? []]).then(done, () => done([]))
   input.oncancel = () => done([])
   input.click()
@@ -94,7 +94,7 @@ export async function startWeb(show: (message: string, progress?: number) => voi
   await new Promise<void>((ready, reject) => {
     Object.assign(host, {
       ready,
-      pickImages,
+      pickFiles,
       pickFolder: (isWritable, done) => { pickFolder(isWritable).then((path) => done(path, ''), (error) => done('', errorText(error))) },
     } satisfies Partial<Host>)
     Object.assign(globalThis, { lunaria: host })

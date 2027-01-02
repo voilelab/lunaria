@@ -59,6 +59,7 @@ type Plan struct {
 	Ignored     []string      `json:"ignored"`
 
 	digest    string
+	stamp     string
 	installed *Installed
 	others    others
 }
@@ -74,7 +75,7 @@ func NewPlan(v *lunavault.Vault, s *Source) (*Plan, error) {
 	if err := v.Rescan(); err != nil {
 		return nil, err
 	}
-	p := &Plan{Pack: s.Manifest, Changes: []Change{}, NoImages: []string{}, Ignored: append([]string{}, s.Ignored...), digest: s.digest()}
+	p := &Plan{Pack: s.Manifest, Changes: []Change{}, NoImages: []string{}, Ignored: append([]string{}, s.Ignored...), digest: s.digest(), stamp: s.Stamp}
 	in, err := load(v, s.ID)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
