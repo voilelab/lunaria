@@ -1,6 +1,6 @@
 # Lunaria
 
-以普通資料夾保存儀式、牌組與日誌的 macOS App。資料是 Markdown，也能用 Obsidian 編輯。
+記錄儀式、抽牌與日誌的網頁 App，在 **[voilelab.github.io/lunaria](https://voilelab.github.io/lunaria/)** 直接使用，不必註冊。資料是 Markdown，放在資料夾時也能用 Obsidian 編輯。
 
 可以依引導執行儀式、抽牌並寫成日誌，中途離開後能接續。牌組、牌陣、選牌規則與儀式都能在 App 內編輯，日誌可搜尋和統計。另一個 repo 維護的儀式與牌組可以做成內容包匯入，之後更新不會蓋掉自己的修改。
 
@@ -10,11 +10,36 @@
 | **日誌** | **編輯牌陣** |
 | ![日誌：月曆與一篇抽牌紀錄](docs/screenshots/journal.webp) | ![拖曳牌位的牌陣編輯畫面](docs/screenshots/spread.webp) |
 
+## 使用
+
+電腦與手機的瀏覽器都能用，也可以安裝成獨立視窗的 App。開過一次後離線也能用；還沒下載完的牌圖要等有網路時補齊。同時只能用一個分頁。
+
+資料有兩種存放方式：
+
+- **瀏覽器內**：第一次開啟時自動建立。清除網站資料時會一併刪除，可以在設定頁與 Dropbox 同步。
+- **電腦上的資料夾**：需要支援 File System Access API 的瀏覽器（Chrome、Edge），在設定頁授權後直接讀寫，也能匯入內容包。重新開啟瀏覽器後可能要再按一次允許。
+
+### Dropbox 同步
+
+只用於瀏覽器內的資料，且只能存取「應用程式」資料夾中 Lunaria 自己的部分。檔案維持 Markdown，沒有另外加密。
+
+登入資訊只放在記憶體，重新開啟網頁後第一次同步會再跳轉一次。之後網頁開著時自動同步：修改後幾秒內上傳，每 5 分鐘檢查一次雲端，練習與編輯時暫停，可以在設定頁關閉。兩邊都改過的檔案由使用者選擇要留哪一份。
+
+### macOS 版
+
+同一份程式也能建置成 macOS App，直接讀寫資料夾。目前以網頁版為主，macOS 版沒有提供下載，需要自行建置，也沒有 Dropbox 同步。
+
 ## 開發
 
 需要 Go 與 Node.js。Wails CLI 的版本記在 `go.mod`，用 `go tool wails3` 執行，不必另外安裝。Linux 上若沒有 GTK 4 與 WebKitGTK 6，指令前要加 `CGO_ENABLED=0`（原生視窗測試除外）。
 
-在 Mac 上建置並開啟：
+建置並測試網頁版，輸出在 `bin/web/`：
+
+```bash
+go tool wails3 task test:web
+```
+
+在 Mac 上建置並開啟 macOS 版：
 
 ```bash
 go tool wails3 task run
@@ -32,23 +57,11 @@ go tool wails3 task test
 go tool wails3 task test:native
 ```
 
-建置並測試網頁版，輸出在 `bin/web/`：
+設定環境變數 `LUNARIA_VAULT` 可直接開啟指定的 Vault，不影響 App 記住的位置。只適用於 macOS 版與測試用的版本。
 
-```bash
-go tool wails3 task test:web
-```
+### 網頁版
 
-設定環境變數 `LUNARIA_VAULT` 可直接開啟指定的 Vault，不影響 App 記住的位置。
-
-## 網頁版
-
-同一份 Go 程式編譯成 WebAssembly，在瀏覽器中執行，不需要伺服器。資料存在瀏覽器的 IndexedDB，第一次開啟會建立初始 Vault，牌圖在進入畫面後於背景下載。同時只能用一個分頁。
-
-支援 File System Access API 的瀏覽器（Chrome、Edge）可以在設定頁授權資料夾，直接讀寫磁碟上的 Vault，也能匯入內容包。重新開啟瀏覽器後可能要再按一次允許。其他瀏覽器只能用瀏覽器內的 Vault。
-
-瀏覽器內的 Vault 可以在設定頁與 Dropbox 同步，只能存取「應用程式」資料夾中 Lunaria 自己的部分。檔案維持 Markdown，沒有另外加密。登入資訊只放在記憶體，重新開啟網頁後第一次同步會再跳轉一次。之後網頁開著時自動同步：修改後幾秒內上傳，每 5 分鐘檢查一次雲端，練習與編輯時暫停，可以在設定頁關閉。兩邊都改過的檔案由使用者選擇要留哪一份。
-
-可以從瀏覽器安裝成獨立視窗的 App，開過一次後離線也能用；還沒下載完的牌圖要等有網路時補齊。圖示由 `build/icon.svg` 轉出，放在 `frontend/public-web/`。
+同一份 Go 程式編譯成 WebAssembly，在瀏覽器中執行，不需要伺服器。瀏覽器內的 Vault 存在 IndexedDB，牌圖在進入畫面後於背景下載。圖示由 `build/icon.svg` 轉出，放在 `frontend/public-web/`。
 
 發布到 GitHub Pages：在 Actions 頁選 **pages**，按 **Run workflow**。第一次發布前，先到 Settings → Pages 把 Source 設成 **GitHub Actions**。
 
@@ -79,4 +92,4 @@ go tool wails3 task test:web
 
 程式碼與自編內容採用 [BSD-3-Clause](LICENSE)。偉特塔羅的牌圖是公有領域，不在授權範圍內。
 
-建置 App 時會收集所用套件的授權，放進 `Contents/Resources/THIRD_PARTY_NOTICES.txt`。
+建置時會收集所用套件的授權：網頁版放在 `THIRD_PARTY_NOTICES.txt`，macOS 版放在 `Contents/Resources/` 下的同名檔案。
